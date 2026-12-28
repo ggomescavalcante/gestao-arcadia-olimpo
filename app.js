@@ -208,6 +208,7 @@
     {
       id: 'tpl-sec-tes',
       label: 'Secretaria e Tesouraria',
+      icon: '🪙',
       title: 'Secretaria e Tesouraria — Fechamento / Ata',
       category: 'diretoria',
       status: 'planejado',
@@ -227,6 +228,7 @@
     {
       id: 'tpl-geral',
       label: 'Geral',
+      icon: '🌎',
       title: 'Atividade Geral — A.A.A. Arcádia',
       category: 'diretoria',
       status: 'planejado',
@@ -1984,8 +1986,9 @@
     if (sidebarList) {
       sidebarList.innerHTML = TEMPLATES.map(tpl => {
         const cat = CATEGORIES[tpl.category];
+        const icon = tpl.icon || cat.icon;
         return `<button type="button" class="template-btn" data-tpl-id="${tpl.id}" style="--tpl-color:${cat.color}">
-          <span>${cat.icon} ${escapeHtml(tpl.label)}</span>
+          <span>${icon} ${escapeHtml(tpl.label)}</span>
           <span class="template-btn-plus">+</span>
         </button>`;
       }).join('');
@@ -2016,7 +2019,8 @@
     if (modalChips) {
       modalChips.innerHTML = TEMPLATES.map(tpl => {
         const cat = CATEGORIES[tpl.category];
-        return `<button type="button" class="tpl-chip" data-tpl-id="${tpl.id}">${cat.icon} ${escapeHtml(tpl.label)}</button>`;
+        const icon = tpl.icon || cat.icon;
+        return `<button type="button" class="tpl-chip" data-tpl-id="${tpl.id}">${icon} ${escapeHtml(tpl.label)}</button>`;
       }).join('');
 
       modalChips.querySelectorAll('.tpl-chip').forEach(chip => {
