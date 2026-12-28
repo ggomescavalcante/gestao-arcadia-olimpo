@@ -18,6 +18,7 @@ service cloud.firestore {
     //   - name: string (required, 1..100 chars)
     //   - role: string (required, enum: ['admin', 'diretor'])
     //   - directorate: string (required, 0..80 chars)
+    //   - photoURL: string (optional, 0..500 chars, "" or https:// URL)
     //   - addedBy: string (optional, 0..120 chars)
     //   - createdAt: string (optional, 0..40 chars, ISO-8601 string)
     //   - updatedAt: string (optional, 0..40 chars, ISO-8601 string)
@@ -187,7 +188,7 @@ service cloud.firestore {
 
     function isValidBoardMember(data, memberEmail) {
       let allowedKeys = [
-        'email', 'name', 'role', 'directorate',
+        'email', 'name', 'role', 'directorate', 'photoURL',
         'addedBy', 'createdAt', 'updatedAt'
       ];
       let requiredKeys = ['email', 'name', 'role', 'directorate'];
@@ -201,6 +202,10 @@ service cloud.firestore {
         data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
         data.role is string && data.role in ['admin', 'diretor'] &&
         data.directorate is string && data.directorate.size() <= 80 &&
+        (!('photoURL' in data) ||
+          (data.photoURL is string &&
+           data.photoURL.size() <= 500 &&
+           (data.photoURL == "" || data.photoURL.matches("^https://.*$")))) &&
         isValidOptionalString(data, 'addedBy', 0, 120) &&
         isValidOptionalString(data, 'createdAt', 0, 40) &&
         isValidOptionalString(data, 'updatedAt', 0, 40);
@@ -270,9 +275,16 @@ service cloud.firestore {
       allow create: if isAdmin() &&
         isValidBoardMember(request.resource.data, memberEmail);
 
-      allow update: if isAdmin() &&
-        isValidBoardMember(request.resource.data, memberEmail) &&
-        (userEmail() != memberEmail || request.resource.data.role == 'admin');
+      allow update: if (
+          isAdmin() &&
+          (userEmail() != memberEmail || request.resource.data.role == 'admin') &&
+          isValidBoardMember(request.resource.data, memberEmail)
+        ) || (
+          isBoardMember() &&
+          userEmail() == memberEmail &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['photoURL', 'updatedAt']) &&
+          isValidBoardMember(request.resource.data, memberEmail)
+        );
 
       allow delete: if isAdmin() &&
         userEmail() != memberEmail;
