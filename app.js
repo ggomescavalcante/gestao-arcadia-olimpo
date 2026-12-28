@@ -2590,6 +2590,80 @@
   // ========================================================================
   // INSTAGRAM SCHEDULE CARD PNG GENERATOR (CANVAS)
   // ========================================================================
+  const APPLE_EMOJI_CDN = 'https://cdn.jsdelivr.net/npm/emoji-datasource-apple@16.0.0/img/apple/64/';
+  const appleEmojiCache = new Map();
+
+  function emojiToHex(emoji) {
+    return Array.from(String(emoji || ''))
+      .map(ch => ch.codePointAt(0).toString(16).toLowerCase())
+      .join('-');
+  }
+
+  function fetchCrossOriginImage(url) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = url;
+    });
+  }
+
+  async function loadAppleEmojiImage(emoji) {
+    if (!emoji) return null;
+    if (appleEmojiCache.has(emoji)) return appleEmojiCache.get(emoji);
+    const hex = emojiToHex(emoji);
+    let img = await fetchCrossOriginImage(`${APPLE_EMOJI_CDN}${hex}.png`);
+    if (!img && hex.includes('-fe0f')) {
+      img = await fetchCrossOriginImage(`${APPLE_EMOJI_CDN}${hex.replace(/-fe0f/g, '')}.png`);
+    }
+    appleEmojiCache.set(emoji, img);
+    return img;
+  }
+
+  function measureInlineSegments(ctx, segments, iconSize) {
+    let total = 0;
+    segments.forEach(seg => {
+      if (seg.type === 'emoji') {
+        total += seg.img ? iconSize : ctx.measureText(seg.emoji).width;
+      } else {
+        total += ctx.measureText(seg.text).width;
+      }
+    });
+    return total;
+  }
+
+  function drawInlineSegments(ctx, segments, x, y, iconSize, align, maxWidth) {
+    ctx.save();
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+
+    const totalW = measureInlineSegments(ctx, segments, iconSize);
+    let curX = align === 'center' ? x - totalW / 2 : x;
+    const rightLimit = maxWidth ? (align === 'center' ? x + maxWidth / 2 : x + maxWidth) : Infinity;
+
+    for (const seg of segments) {
+      if (seg.type === 'emoji') {
+        const w = seg.img ? iconSize : ctx.measureText(seg.emoji).width;
+        if (curX + w > rightLimit) break;
+        if (seg.img) {
+          ctx.drawImage(seg.img, curX, y - iconSize / 2, iconSize, iconSize);
+        } else {
+          ctx.fillText(seg.emoji, curX, y);
+        }
+        curX += w;
+      } else {
+        const remaining = rightLimit - curX;
+        if (remaining <= 4) break;
+        const txt = maxWidth ? fitText(ctx, seg.text, remaining) : seg.text;
+        ctx.fillText(txt, curX, y);
+        curX += ctx.measureText(txt).width;
+        if (txt !== seg.text) break;
+      }
+    }
+    ctx.restore();
+  }
+
   function loadLogoImage() {
     return new Promise((resolve) => {
       if (logoImageCache) {
@@ -2768,13 +2842,48 @@
     }
     ctx.restore();
 
+    // Preload logo + Apple iOS 18 emoji PNGs in parallel
+    const neededEmojis = new Set(['⚖️', '🦷', '🕒', '📍', '🔥']);
+    events.forEach(ev => {
+      const cat = CATEGORIES[ev.category] || CATEGORIES.diretoria;
+      if (cat.icon) neededEmojis.add(cat.icon);
+    });
+    const emojiList = Array.from(neededEmojis);
+    const [logo, ...emojiImgs] = await Promise.all([
+      loadLogoImage(),
+      ...emojiList.map(e => loadAppleEmojiImage(e))
+    ]);
+    const emojiMap = {};
+    emojiList.forEach((e, i) => { emojiMap[e] = emojiImgs[i]; });
+
+    // Large centered Minotaur mascot watermark at 40% opacity (keeps top crest too)
+    if (logo) {
+      const centerRadius = isStories ? 420 : 370;
+      const centerY = isStories ? H * 0.56 : H * 0.58;
+      ctx.save();
+      ctx.globalAlpha = 0.40;
+      ctx.beginPath();
+      ctx.arc(W / 2, centerY, centerRadius, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.drawImage(logo, W / 2 - centerRadius, centerY - centerRadius, centerRadius * 2, centerRadius * 2);
+      ctx.restore();
+
+      ctx.save();
+      ctx.globalAlpha = 0.30;
+      ctx.beginPath();
+      ctx.arc(W / 2, centerY, centerRadius, 0, Math.PI * 2);
+      ctx.strokeStyle = '#F5C451';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // Top & bottom Greek borders
     const borderH = 26;
     drawGreekBorderCanvas(ctx, W, 0, borderH);
     drawGreekBorderCanvas(ctx, W, H - borderH, borderH);
 
     // Logo crest flanked by golden Greek laurel wreath
-    const logo = await loadLogoImage();
     const logoRadius = isStories ? 120 : 94;
     const logoY = isStories ? 205 : 152;
     drawLaurelWreathCanvas(ctx, W / 2, logoY, logoRadius);
@@ -2811,8 +2920,15 @@
     ctx.fillText('A.A.A. ARCÁDIA', W / 2, brandY);
 
     ctx.fillStyle = '#F5C451';
-    ctx.font = `700 ${isStories ? 26 : 22}px "Plus Jakarta Sans", sans-serif`;
-    ctx.fillText('DIREITO  •  ODONTOLOGIA  •  UPE CAMPUS ARCOVERDE', W / 2, brandY + (isStories ? 38 : 30));
+    const subSize = isStories ? 26 : 22;
+    ctx.font = `700 ${subSize}px "Plus Jakarta Sans", sans-serif`;
+    drawInlineSegments(ctx, [
+      { type: 'text', text: 'DIREITO ' },
+      { type: 'emoji', emoji: '⚖️', img: emojiMap['⚖️'] },
+      { type: 'text', text: '  •  ODONTOLOGIA ' },
+      { type: 'emoji', emoji: '🦷', img: emojiMap['🦷'] },
+      { type: 'text', text: '  •  UPE CAMPUS ARCOVERDE' }
+    ], W / 2, brandY + (isStories ? 38 : 30), subSize + 4, 'center');
 
     // Orange brush banner headline
     const bannerY = brandY + (isStories ? 76 : 58);
@@ -2864,12 +2980,12 @@
         const y = listTop + idx * (rowH + gap);
         const cat = CATEGORIES[ev.category] || CATEGORIES.diretoria;
 
-        // Card container
+        // Card container (slightly translucent so centered 40% mascot shows through)
         ctx.save();
-        ctx.fillStyle = 'rgba(30, 9, 6, 0.88)';
+        ctx.fillStyle = 'rgba(22, 7, 5, 0.78)';
         drawRoundedRect(ctx, rowX, y, rowW, rowH, 14);
         ctx.fill();
-        ctx.strokeStyle = 'rgba(245, 196, 81, 0.25)';
+        ctx.strokeStyle = 'rgba(245, 196, 81, 0.34)';
         ctx.lineWidth = 2;
         ctx.stroke();
 
@@ -2902,23 +3018,42 @@
         ctx.font = `700 ${Math.min(22, Math.floor(badgeH * 0.26))}px "Plus Jakarta Sans", sans-serif`;
         ctx.fillText(monStr, badgeX + badgeW / 2, badgeY + badgeH * 0.76);
 
-        // Text column
+        // Text column with Apple iOS 18 emojis
         const textX = badgeX + badgeW + 24;
         const textMaxW = rowW - (textX - rowX) - 24;
-        ctx.textAlign = 'left';
+        const titleFontSize = Math.min(36, Math.floor(rowH * 0.34));
         ctx.fillStyle = '#FAF0E1';
-        ctx.font = `800 ${Math.min(36, Math.floor(rowH * 0.34))}px "Barlow Condensed", Impact, sans-serif`;
-        ctx.fillText(fitText(ctx, `${cat.icon}  ${ev.title.toUpperCase()}`, textMaxW), textX, y + rowH * 0.37);
+        ctx.font = `800 ${titleFontSize}px "Barlow Condensed", Impact, sans-serif`;
+        drawInlineSegments(ctx, [
+          { type: 'emoji', emoji: cat.icon, img: emojiMap[cat.icon] },
+          { type: 'text', text: `  ${ev.title.toUpperCase()}` }
+        ], textX, y + rowH * 0.37, titleFontSize + 2, 'left', textMaxW);
 
-        const metaParts = [];
-        if (ev.endDate && ev.endDate > ev.startDate) metaParts.push(`Até ${formatDateShortBR(ev.endDate)}`);
-        if (ev.startTime) metaParts.push(`${ev.startTime}${ev.endTime ? '–' + ev.endTime : ''}`);
-        if (ev.location) metaParts.push(ev.location);
-        const metaStr = metaParts.join('  •  ') || cat.label;
+        const metaSegs = [];
+        const pushSep = () => {
+          if (metaSegs.length) metaSegs.push({ type: 'text', text: '  •  ' });
+        };
+        if (ev.endDate && ev.endDate > ev.startDate) {
+          metaSegs.push({ type: 'text', text: `Até ${formatDateShortBR(ev.endDate)}` });
+        }
+        if (ev.startTime) {
+          pushSep();
+          metaSegs.push({ type: 'emoji', emoji: '🕒', img: emojiMap['🕒'] });
+          metaSegs.push({ type: 'text', text: ` ${ev.startTime}${ev.endTime ? '–' + ev.endTime : ''}` });
+        }
+        if (ev.location) {
+          pushSep();
+          metaSegs.push({ type: 'emoji', emoji: '📍', img: emojiMap['📍'] });
+          metaSegs.push({ type: 'text', text: ` ${ev.location}` });
+        }
+        if (!metaSegs.length) {
+          metaSegs.push({ type: 'text', text: cat.label });
+        }
 
-        ctx.fillStyle = '#D9C2A8';
-        ctx.font = `600 ${Math.min(23, Math.floor(rowH * 0.22))}px "Plus Jakarta Sans", sans-serif`;
-        ctx.fillText(fitText(ctx, metaStr, textMaxW), textX, y + rowH * 0.71);
+        const metaFontSize = Math.min(23, Math.floor(rowH * 0.22));
+        ctx.fillStyle = '#E6D2BC';
+        ctx.font = `600 ${metaFontSize}px "Plus Jakarta Sans", sans-serif`;
+        drawInlineSegments(ctx, metaSegs, textX, y + rowH * 0.71, metaFontSize + 3, 'left', textMaxW);
 
         ctx.restore();
       });
@@ -2926,13 +3061,18 @@
 
     // Footer
     const footY = H - borderH - (isStories ? 76 : 56);
+    const footSize = isStories ? 38 : 32;
+    ctx.fillStyle = '#F57C00';
+    ctx.font = `800 ${footSize}px "Barlow Condensed", Impact, sans-serif`;
+    drawInlineSegments(ctx, [
+      { type: 'emoji', emoji: '🔥', img: emojiMap['🔥'] },
+      { type: 'text', text: '  A.A.A. ARCÁDIA  •  @AAA.ARCADIA  ' },
+      { type: 'emoji', emoji: '🔥', img: emojiMap['🔥'] }
+    ], W / 2, footY - 12, footSize, 'center');
+
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#F57C00';
-    ctx.font = `800 ${isStories ? 38 : 32}px "Barlow Condensed", Impact, sans-serif`;
-    ctx.fillText('A.A.A. ARCÁDIA  •  @AAA.ARCADIA', W / 2, footY - 12);
-
-    ctx.fillStyle = 'rgba(250, 240, 225, 0.75)';
+    ctx.fillStyle = 'rgba(250, 240, 225, 0.8)';
     ctx.font = `600 ${isStories ? 22 : 19}px "Plus Jakarta Sans", sans-serif`;
     ctx.fillText('@caoaupe  •  @caabupe  •  Gestão Chapa Olimpo', W / 2, footY + 24);
   }
