@@ -131,6 +131,7 @@
         uid: state.user.uid,
         email: state.user.email || '',
         displayName: state.user.displayName || '',
+        photoURL: state.user.photoURL || '',
         emailVerified: Boolean(state.user.emailVerified)
       } : null,
       member: state.member ? { ...state.member } : null,
@@ -289,9 +290,25 @@
         return;
       }
 
-      state.member = { email: emailLower, ...snap.data() };
+      const memberData = snap.data() || {};
+      const userPhoto = (user.photoURL && /^https:\/\//i.test(user.photoURL))
+        ? String(user.photoURL).slice(0, 500)
+        : '';
+      state.member = {
+        email: emailLower,
+        ...memberData,
+        photoURL: memberData.photoURL || userPhoto || ''
+      };
       state.status = 'connected';
       emitState();
+
+      // Sync institutional/Google profile photo (non-blocking)
+      if (userPhoto && userPhoto !== (memberData.photoURL || '')) {
+        fsMod.updateDoc(memberRef, {
+          photoURL: userPhoto,
+          updatedAt: new Date().toISOString()
+        }).catch(() => {});
+      }
 
       // Subscribe to events in real time
       const eventsCol = fsMod.collection(state.db, 'events');
@@ -456,12 +473,17 @@
     const cleanName = String(name || emailLower.split('@')[0]).trim().slice(0, 100) || emailLower;
     const { fsMod } = state.sdk;
     const nowIso = new Date().toISOString();
+    const existing = state.members.find(m => m.email === emailLower);
+    const preservedPhoto = (existing && existing.photoURL && /^https:\/\//i.test(existing.photoURL))
+      ? existing.photoURL.slice(0, 500)
+      : '';
 
     await fsMod.setDoc(fsMod.doc(state.db, 'board_members', emailLower), {
       email: emailLower,
       name: cleanName,
       role: cleanRole,
       directorate: cleanDir,
+      photoURL: preservedPhoto,
       addedBy: (state.member && state.member.email) || '',
       createdAt: nowIso,
       updatedAt: nowIso
