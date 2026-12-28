@@ -216,6 +216,16 @@
         state.app = existingApps.length ? existingApps[0] : appMod.initializeApp(cfg);
         state.auth = authMod.getAuth(state.app);
         state.db = fsMod.getFirestore(state.app);
+        // Complete pending mobile redirect login if returning from Google OAuth
+        if (typeof authMod.getRedirectResult === 'function') {
+          authMod.getRedirectResult(state.auth).catch(err => {
+            console.warn('Redirect sign-in result warning:', err);
+            if (err && err.code) {
+              state.errorMessage = translateAuthError(err);
+              emitState();
+            }
+          });
+        }
       }
 
       if (typeof state.unsubAuth === 'function') {
@@ -468,14 +478,27 @@
     await fsMod.deleteDoc(fsMod.doc(state.db, 'board_members', target));
   }
 
+  function isInAppBrowser() {
+    const ua = navigator.userAgent || '';
+    return /FBAN|FBAV|Instagram|WhatsApp|Line\/|MicroMessenger/i.test(ua);
+  }
+
   async function signInWithGoogle() {
     if (!state.auth || !state.sdk) throw new Error('Firebase ainda não inicializado.');
+    if (isInAppBrowser()) {
+      throw new Error('Navegador interno (WhatsApp/Instagram) bloqueia o Login Google. Toque nos 3 pontinhos e escolha "Abrir no Chrome/Safari".');
+    }
     const { authMod } = state.sdk;
     const provider = new authMod.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
     try {
       await authMod.signInWithPopup(state.auth, provider);
     } catch (err) {
+      const code = (err && err.code) || '';
+      if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+        await authMod.signInWithRedirect(state.auth, provider);
+        return;
+      }
       throw new Error(translateAuthError(err));
     }
   }
