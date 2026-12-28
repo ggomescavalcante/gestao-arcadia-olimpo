@@ -2098,6 +2098,7 @@
   }
 
   function closeModal(id) {
+    if (id === 'cloud-modal' && document.body.classList.contains('auth-locked')) return;
     const modal = document.getElementById(id);
     if (modal) modal.hidden = true;
   }
@@ -3040,13 +3041,19 @@
 
     document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
       backdrop.addEventListener('click', (e) => {
-        if (e.target === backdrop) backdrop.hidden = true;
+        if (e.target === backdrop) {
+          if (backdrop.id === 'cloud-modal' && document.body.classList.contains('auth-locked')) return;
+          backdrop.hidden = true;
+        }
       });
     });
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        document.querySelectorAll('.modal-backdrop:not([hidden])').forEach(m => { m.hidden = true; });
+        document.querySelectorAll('.modal-backdrop:not([hidden])').forEach(m => {
+          if (m.id === 'cloud-modal' && document.body.classList.contains('auth-locked')) return;
+          m.hidden = true;
+        });
       }
     });
 
@@ -3072,9 +3079,29 @@
   // CLOUD SYNC UI (FIREBASE AUTH & EQUIPE CHAPA OLIMPO)
   // ========================================================================
   let cloudAutoPrompted = false;
+  let prevCloudStatus = null;
+
+  function isCloudGateRequired() {
+    return Boolean(
+      window.ARCADIA_FIREBASE_CONFIG &&
+      window.ARCADIA_FIREBASE_CONFIG.projectId &&
+      location.protocol !== 'file:'
+    );
+  }
+
+  function applyAuthLock(locked) {
+    document.body.classList.toggle('auth-locked', locked);
+    const closeBtn = document.getElementById('cloud-modal-close');
+    if (closeBtn) closeBtn.hidden = locked;
+    if (locked) {
+      const modal = document.getElementById('cloud-modal');
+      if (modal) modal.hidden = false;
+    }
+  }
 
   function updateCloudUI(snap) {
     if (!snap) return;
+    const gateRequired = isCloudGateRequired();
     const btn = document.getElementById('btn-cloud-sync');
     const dot = document.getElementById('cloud-dot');
     const label = document.getElementById('cloud-btn-label');
@@ -3141,7 +3168,6 @@
       if (note) {
         note.textContent = `Projeto Firebase: ${snap.projectId} (${snap.configSource === 'file' ? 'firebase-config.js' : 'configuração local'})`;
       }
-      // Auto-open login modal when firebase-config.js is committed for the board
       if (!cloudAutoPrompted && snap.configSource === 'file') {
         cloudAutoPrompted = true;
         document.getElementById('cloud-modal').hidden = false;
@@ -3166,6 +3192,24 @@
       renderTeamList(snap);
     }
 
+    // Full-screen Auth Lock Gate enforcement
+    if (gateRequired) {
+      if (snap.status === 'connected') {
+        applyAuthLock(false);
+        if (prevCloudStatus !== 'connected') {
+          const modal = document.getElementById('cloud-modal');
+          if (modal) modal.hidden = true;
+        }
+      } else {
+        applyAuthLock(true);
+        if (state.events.length > 0) {
+          state.events = [];
+          render();
+        }
+      }
+    }
+
+    prevCloudStatus = snap.status;
     updateSaveStatus();
   }
 
@@ -3350,14 +3394,26 @@
     const uploadBtn = document.getElementById('btn-cloud-upload-local');
     if (uploadBtn) {
       uploadBtn.addEventListener('click', async () => {
-        if (!state.events.length) {
+        let toUpload = state.events.slice();
+        if (!toUpload.length) {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (parsed && Array.isArray(parsed.events) && parsed.events.length) {
+                toUpload = parsed.events.map(normalizeEvent);
+              }
+            }
+          } catch (_) {}
+        }
+        if (!toUpload.length) {
           showToast('Não há eventos locais para enviar.');
           return;
         }
-        if (!confirm(`Enviar os ${state.events.length} evento(s) atualmente visíveis para o banco na nuvem?`)) return;
+        if (!confirm(`Enviar os ${toUpload.length} evento(s) locais para o banco na nuvem?`)) return;
         try {
-          await window.ArcadiaCloud.saveManyEvents(state.events);
-          showToast(`${state.events.length} evento(s) sincronizado(s) na nuvem!`);
+          await window.ArcadiaCloud.saveManyEvents(toUpload);
+          showToast(`${toUpload.length} evento(s) sincronizado(s) na nuvem!`);
         } catch (err) {
           showToast('Erro ao enviar eventos: ' + (err.message || err));
         }
@@ -3412,7 +3468,20 @@
   // INIT
   // ========================================================================
   function init() {
-    loadState();
+    if (isCloudGateRequired()) {
+      // Locked until authenticated: load only saved theme, keep events empty in DOM
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.theme === 'parchment') state.theme = 'parchment';
+        }
+      } catch (_) {}
+      state.events = [];
+      applyAuthLock(true);
+    } else {
+      loadState();
+    }
     applyTheme();
     populateStaticSelects();
     renderQuickTemplates();
