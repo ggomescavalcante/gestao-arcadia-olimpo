@@ -691,6 +691,7 @@
     year: initialYear,
     month: initialMonth,
     kanbanMonthOnly: false,
+    tempDirectorateFilter: false,
     filters: {
       search: '',
       category: '',
@@ -978,6 +979,30 @@
     container.innerHTML = html;
   }
 
+  function getActiveFilterLabels() {
+    const labels = [];
+    if (state.filters.search.trim()) labels.push(`Busca: "${state.filters.search.trim()}"`);
+    if (state.filters.category) labels.push(`Categoria: ${CATEGORIES[state.filters.category]?.shortLabel || state.filters.category}`);
+    if (state.filters.status) labels.push(`Status: ${STATUSES[state.filters.status]?.label || state.filters.status}`);
+    if (state.filters.directorate) labels.push(`Diretoria: ${state.filters.directorate}`);
+    if (state.filters.priority) labels.push(`Prioridade: ${PRIORITIES[state.filters.priority]?.short || state.filters.priority}`);
+    return labels;
+  }
+
+  function clearAllFilters(skipRender = false) {
+    state.filters = { search: '', category: '', status: '', directorate: '', priority: '' };
+    state.tempDirectorateFilter = false;
+    const s = document.getElementById('search-input');
+    const st = document.getElementById('filter-status');
+    const dr = document.getElementById('filter-directorate');
+    const pr = document.getElementById('filter-priority');
+    if (s) s.value = '';
+    if (st) st.value = '';
+    if (dr) dr.value = '';
+    if (pr) pr.value = '';
+    if (!skipRender) render();
+  }
+
   function renderViewport() {
     const viewport = document.getElementById('calendar-viewport');
     if (!viewport) return;
@@ -993,6 +1018,17 @@
       renderKanbanView(viewport, filtered);
     } else if (state.view === 'gestao') {
       renderGestaoView(viewport, filtered);
+    }
+
+    if (hasActiveFilters()) {
+      const labels = getActiveFilterLabels().join(' • ');
+      const bannerHtml = `<div class="active-filter-banner no-print">
+        <span class="active-filter-text">🔎 Filtro ativo: <strong>${escapeHtml(labels)}</strong> &mdash; mostrando ${filtered.length} de ${state.events.length} evento(s)</span>
+        <button type="button" class="active-filter-clear" id="btn-banner-clear-filters">Mostrar todos</button>
+      </div>`;
+      viewport.insertAdjacentHTML('afterbegin', bannerHtml);
+      const clearBtn = document.getElementById('btn-banner-clear-filters');
+      if (clearBtn) clearBtn.addEventListener('click', () => clearAllFilters());
     }
   }
 
@@ -1799,10 +1835,11 @@
     viewport.querySelectorAll('.dir-row[data-filter-dir]').forEach(row => {
       row.addEventListener('click', () => {
         state.filters.directorate = row.dataset.filterDir;
+        state.tempDirectorateFilter = true;
         document.getElementById('filter-directorate').value = state.filters.directorate;
         state.view = 'agenda';
         render();
-        showToast(`Filtrando por diretoria: ${state.filters.directorate}`);
+        showToast(`Filtrando por diretoria: ${state.filters.directorate} (limpa automaticamente ao voltar para Mês)`);
       });
     });
 
@@ -2109,7 +2146,12 @@
     document.getElementById('ev-start-time').value = initialData.startTime || '';
     document.getElementById('ev-end-time').value = initialData.endTime || '';
     document.getElementById('ev-location').value = initialData.location || '';
-    document.getElementById('ev-directorate').value = initialData.directorate || DIRECTORATES[0];
+    const evDirEl = document.getElementById('ev-directorate');
+    if (evDirEl) {
+      evDirEl.value = DIRECTORATES.includes(initialData.directorate)
+        ? initialData.directorate
+        : DIRECTORATES[0];
+    }
     document.getElementById('ev-owner').value = initialData.owner || '';
     document.getElementById('ev-priority').value = PRIORITIES[initialData.priority] ? initialData.priority : 'media';
     document.getElementById('ev-deadline').value = initialData.deadline || '';
@@ -2165,6 +2207,17 @@
     });
   }
 
+  function autoSaveEditingChecklist() {
+    const id = document.getElementById('ev-id').value;
+    if (!id) return;
+    const idx = state.events.findIndex(item => item.id === id);
+    if (idx === -1) return;
+    state.events[idx].checklist = state.editingChecklist.map(i => ({ ...i }));
+    saveState();
+    cloudSaveOne(state.events[idx]);
+    render();
+  }
+
   function renderChecklistInModal() {
     const ul = document.getElementById('checklist-items');
     const badge = document.getElementById('checklist-progress-badge');
@@ -2191,6 +2244,7 @@
         if (state.editingChecklist[idx]) {
           state.editingChecklist[idx].done = cb.checked;
           renderChecklistInModal();
+          autoSaveEditingChecklist();
         }
       });
     });
@@ -2200,6 +2254,7 @@
         const idx = Number(btn.dataset.chkRemove);
         state.editingChecklist.splice(idx, 1);
         renderChecklistInModal();
+        autoSaveEditingChecklist();
       });
     });
   }
@@ -2215,6 +2270,7 @@
     });
     input.value = '';
     renderChecklistInModal();
+    autoSaveEditingChecklist();
     input.focus();
   }
 
@@ -2260,7 +2316,7 @@
     if (id) {
       const idx = state.events.findIndex(item => item.id === id);
       if (idx !== -1) {
-        state.events[idx] = { ...state.events[idx], ...payload };
+        state.events[idx] = normalizeEvent({ ...state.events[idx], ...payload });
         cloudSaveOne(state.events[idx]);
       }
       saveState();
@@ -3035,7 +3091,14 @@
     // View tabs
     document.querySelectorAll('.view-tab').forEach(tab => {
       tab.addEventListener('click', () => {
-        state.view = tab.dataset.view;
+        const nextView = tab.dataset.view;
+        if (nextView !== 'agenda' && state.tempDirectorateFilter) {
+          state.filters.directorate = '';
+          state.tempDirectorateFilter = false;
+          const dr = document.getElementById('filter-directorate');
+          if (dr) dr.value = '';
+        }
+        state.view = nextView;
         render();
       });
     });
@@ -3060,6 +3123,7 @@
 
     document.getElementById('filter-directorate').addEventListener('change', (e) => {
       state.filters.directorate = e.target.value;
+      state.tempDirectorateFilter = false;
       render();
     });
 
@@ -3068,14 +3132,7 @@
       render();
     });
 
-    document.getElementById('btn-reset-filters').addEventListener('click', () => {
-      state.filters = { search: '', category: '', status: '', directorate: '', priority: '' };
-      searchInput.value = '';
-      document.getElementById('filter-status').value = '';
-      document.getElementById('filter-directorate').value = '';
-      document.getElementById('filter-priority').value = '';
-      render();
-    });
+    document.getElementById('btn-reset-filters').addEventListener('click', () => clearAllFilters());
 
     // Category chips delegation
     document.getElementById('category-chips').addEventListener('click', (e) => {
