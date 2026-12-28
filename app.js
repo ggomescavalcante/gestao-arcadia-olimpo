@@ -38,27 +38,41 @@
     baixa: { id: 'baixa', label: 'Baixa',          short: 'Baixa', color: '#9CA3AF', icon: '⚪' }
   };
 
-  const DEFAULT_OWNERS = [
-    'Vice-Diretoria',
-    'Presidência',
-    'Dir. de Esportes',
-    'Dir. de Eventos',
-    'Dir. de Marketing',
-    'Dir. Financeiro',
-    'Dir. Comercial'
+  const DIRECTORATES = [
+    'Presidente',
+    'Vice-presidente',
+    'Tesoureiro',
+    'Secretário',
+    'Diretor de Esportes',
+    'Mídia',
+    'Diretor de Eventos'
   ];
+
+  const DEFAULT_OWNERS = DIRECTORATES.slice();
+
+  const ADMIN_CARGOS = new Set(['Presidente', 'Vice-presidente']);
 
   const KANBAN_ORDER = ['planejado', 'em_producao', 'confirmado', 'concluido'];
 
-  const DIRECTORATES = [
-    'Presidência',
-    'Esportes',
-    'Eventos',
-    'Marketing & Mídia',
-    'Financeiro',
-    'Comercial / Patrocínios',
-    'Geral / CAOA & CAAB'
-  ];
+  const LEGACY_DIRECTORATE_MAP = {
+    'Presidência': 'Presidente',
+    'Esportes': 'Diretor de Esportes',
+    'Eventos': 'Diretor de Eventos',
+    'Marketing & Mídia': 'Mídia',
+    'Financeiro': 'Tesoureiro',
+    'Comercial / Patrocínios': 'Diretor de Eventos',
+    'Geral / CAOA & CAAB': 'Secretário'
+  };
+
+  const LEGACY_OWNER_MAP = {
+    'Vice-Diretoria': 'Vice-presidente',
+    'Presidência': 'Presidente',
+    'Dir. de Esportes': 'Diretor de Esportes',
+    'Dir. de Eventos': 'Diretor de Eventos',
+    'Dir. de Marketing': 'Mídia',
+    'Dir. Financeiro': 'Tesoureiro',
+    'Dir. Comercial': 'Diretor de Eventos'
+  };
 
   const MODALITY_TAGS = [
     'Futsal',
@@ -83,7 +97,7 @@
       startTime: '08:00',
       endTime: '18:00',
       location: 'Quadra do Barão',
-      directorate: 'Esportes',
+      directorate: 'Diretor de Esportes',
       tags: ['Futsal', 'Vôlei de Quadra', 'Horas-Aula'],
       description: 'Inscrições abertas para Direito e Odontologia. Premiação em medalhas e horas-aula garantidas.',
       checklist: [
@@ -103,7 +117,7 @@
       startTime: '19:00',
       endTime: '21:00',
       location: 'Quadra do Carlos Rios',
-      directorate: 'Esportes',
+      directorate: 'Diretor de Esportes',
       tags: ['Futsal', 'Direito', 'Odontologia'],
       description: 'Treino aberto aos atletas e calouros de Direito e Odontologia. Levar garrafa de água e colete.',
       checklist: [
@@ -121,7 +135,7 @@
       startTime: '22:00',
       endTime: '04:00',
       location: 'A definir',
-      directorate: 'Eventos',
+      directorate: 'Diretor de Eventos',
       tags: ['Direito', 'Odontologia', 'Patrocínio'],
       description: 'Lotes: Promocional / Lote 1 / Lote 2 / Casadinha. Confirmar atrações, paredão e patrocinadores locais.',
       checklist: [
@@ -141,7 +155,7 @@
       startTime: '18:30',
       endTime: '21:30',
       location: 'Auditório da UPE',
-      directorate: 'Eventos',
+      directorate: 'Diretor de Eventos',
       tags: ['Direito', 'Odontologia', 'Horas-Aula'],
       description: 'Evento de integração e cultura no campus. Bilheteria na hora (individual e casadinha) e entrada liberada para lanches.',
       checklist: [
@@ -160,7 +174,7 @@
       startTime: '18:00',
       endTime: '19:30',
       location: 'UPE Campus Arcoverde',
-      directorate: 'Presidência',
+      directorate: 'Presidente',
       tags: ['Direito', 'Odontologia'],
       description: 'Alinhamento de metas, prestação de contas, calendário do semestre e parcerias com @caoaupe e @caabupe.',
       checklist: [
@@ -178,7 +192,7 @@
       startTime: '12:00',
       endTime: '',
       location: 'UPE Campus Arcoverde',
-      directorate: 'Marketing & Mídia',
+      directorate: 'Mídia',
       tags: ['Direito', 'Odontologia', 'Patrocínio'],
       description: 'Abertura de encomendas (camisas, canecas, tirantes e bonés da Arcádia).',
       checklist: [
@@ -246,10 +260,13 @@
   }
 
   function normalizeEvent(ev) {
+    const mappedDir = LEGACY_DIRECTORATE_MAP[ev.directorate] || ev.directorate || DIRECTORATES[0];
+    const mappedOwner = LEGACY_OWNER_MAP[ev.owner] || (typeof ev.owner === 'string' ? ev.owner : '');
     return {
       ...ev,
+      directorate: mappedDir,
       priority: PRIORITIES[ev.priority] ? ev.priority : 'media',
-      owner: typeof ev.owner === 'string' ? ev.owner : '',
+      owner: mappedOwner,
       deadline: typeof ev.deadline === 'string' ? ev.deadline : '',
       budgetCost: Math.max(0, Number(ev.budgetCost) || 0),
       budgetRevenue: Math.max(0, Number(ev.budgetRevenue) || 0),
@@ -295,7 +312,7 @@
         category: 'diretoria',
         status: 'confirmado',
         priority: 'alta',
-        owner: 'Vice-Diretoria',
+        owner: 'Vice-presidente',
         deadline: '2027-01-10',
         budgetCost: 0,
         budgetRevenue: 0,
@@ -305,7 +322,7 @@
         startTime: '18:00',
         endTime: '20:00',
         location: 'UPE Campus Arcoverde',
-        directorate: 'Presidência',
+        directorate: 'Presidente',
         tags: ['Direito', 'Odontologia'],
         description: 'Abertura oficial do fluxo 2027: definição de metas, calendário de treinos, parcerias comerciais e alinhamento com @caoaupe e @caabupe.',
         checklist: makeChecklist([
@@ -320,7 +337,7 @@
         category: 'treino',
         status: 'planejado',
         priority: 'media',
-        owner: 'Dir. de Esportes',
+        owner: 'Diretor de Esportes',
         deadline: '2027-02-12',
         budgetCost: 150,
         budgetRevenue: 0,
@@ -330,7 +347,7 @@
         startTime: '08:30',
         endTime: '12:00',
         location: 'Quadra do Carlos Rios',
-        directorate: 'Esportes',
+        directorate: 'Diretor de Esportes',
         tags: ['Futsal', 'Vôlei de Quadra', 'Direito', 'Odontologia'],
         description: 'Recepção esportiva dos calouros e seletivas para formar as equipes da Arcádia no semestre 2027.1.',
         checklist: makeChecklist([
@@ -345,7 +362,7 @@
         category: 'festa',
         status: 'planejado',
         priority: 'alta',
-        owner: 'Dir. de Eventos',
+        owner: 'Diretor de Eventos',
         deadline: '2027-02-26',
         budgetCost: 4500,
         budgetRevenue: 7800,
@@ -355,7 +372,7 @@
         startTime: '22:00',
         endTime: '04:00',
         location: 'A definir',
-        directorate: 'Eventos',
+        directorate: 'Diretor de Eventos',
         tags: ['Direito', 'Odontologia', 'Patrocínio'],
         description: 'A grande festa de boas-vindas do semestre! Planejar virada de lotes, casadinhas, paredão e brindes de patrocinadores locais.',
         checklist: makeChecklist([
@@ -371,7 +388,7 @@
         category: 'campeonato',
         status: 'planejado',
         priority: 'alta',
-        owner: 'Dir. de Esportes',
+        owner: 'Diretor de Esportes',
         deadline: '2027-03-31',
         budgetCost: 2200,
         budgetRevenue: 2800,
@@ -381,7 +398,7 @@
         startTime: '08:00',
         endTime: '19:00',
         location: 'A definir',
-        directorate: 'Esportes',
+        directorate: 'Diretor de Esportes',
         tags: ['Futsal', 'Vôlei de Quadra', 'Beach Tênis', 'Horas-Aula'],
         description: 'Preparação, amistosos e logística de delegação para o Inter/São Francisco (ISF). Ajustar datas quando sair o edital oficial.',
         checklist: makeChecklist([
@@ -396,7 +413,7 @@
         category: 'cultural',
         status: 'confirmado',
         priority: 'media',
-        owner: 'Presidência',
+        owner: 'Presidente',
         deadline: '2027-04-24',
         budgetCost: 400,
         budgetRevenue: 0,
@@ -406,7 +423,7 @@
         startTime: '17:00',
         endTime: '22:00',
         location: 'UPE Campus Arcoverde',
-        directorate: 'Presidência',
+        directorate: 'Presidente',
         tags: ['Direito', 'Odontologia'],
         description: 'Comemoração oficial de fundação da A.A.A. Arcádia (fundada em 1º de maio de 2024). Campanha especial de fotos, vídeo e integração.',
         checklist: makeChecklist([
@@ -421,7 +438,7 @@
         category: 'marketing',
         status: 'planejado',
         priority: 'media',
-        owner: 'Dir. de Marketing',
+        owner: 'Mídia',
         deadline: '2027-05-15',
         budgetCost: 1800,
         budgetRevenue: 3200,
@@ -431,7 +448,7 @@
         startTime: '',
         endTime: '',
         location: 'UPE Campus Arcoverde',
-        directorate: 'Marketing & Mídia',
+        directorate: 'Mídia',
         tags: ['Direito', 'Odontologia', 'Patrocínio'],
         description: 'Lote especial de produtos oficiais: camisas, samba-canção, tirante e caneca da Arcádia.',
         checklist: makeChecklist([
@@ -446,7 +463,7 @@
         category: 'diretoria',
         status: 'planejado',
         priority: 'alta',
-        owner: 'Dir. Financeiro',
+        owner: 'Tesoureiro',
         deadline: '2027-06-20',
         budgetCost: 0,
         budgetRevenue: 0,
@@ -456,7 +473,7 @@
         startTime: '18:00',
         endTime: '19:30',
         location: 'UPE Campus Arcoverde',
-        directorate: 'Financeiro',
+        directorate: 'Tesoureiro',
         tags: ['Direito', 'Odontologia'],
         description: 'Prestação de contas do primeiro semestre e reserva de verba para a Calourada 2027.2 e o INTERUPE.',
         checklist: makeChecklist([
@@ -470,7 +487,7 @@
         category: 'diretoria',
         status: 'planejado',
         priority: 'media',
-        owner: 'Vice-Diretoria',
+        owner: 'Vice-presidente',
         deadline: '2027-07-30',
         budgetCost: 0,
         budgetRevenue: 0,
@@ -480,7 +497,7 @@
         startTime: '18:00',
         endTime: '19:30',
         location: 'UPE Campus Arcoverde',
-        directorate: 'Presidência',
+        directorate: 'Vice-presidente',
         tags: ['Direito', 'Odontologia'],
         description: 'Retomada dos treinos, planejamento da Calourada 2027.2, Cine Halloween e Interperíodos.',
         checklist: makeChecklist([
@@ -494,7 +511,7 @@
         category: 'festa',
         status: 'planejado',
         priority: 'alta',
-        owner: 'Dir. de Eventos',
+        owner: 'Diretor de Eventos',
         deadline: '2027-09-01',
         budgetCost: 4800,
         budgetRevenue: 8200,
@@ -504,7 +521,7 @@
         startTime: '22:00',
         endTime: '04:00',
         location: 'A definir',
-        directorate: 'Eventos',
+        directorate: 'Diretor de Eventos',
         tags: ['Direito', 'Odontologia', 'Patrocínio'],
         description: 'Edição do segundo semestre da Calourada UPE com ação de parceiros e divulgação intensa nos stories.',
         checklist: makeChecklist([
@@ -519,7 +536,7 @@
         category: 'cultural',
         status: 'planejado',
         priority: 'baixa',
-        owner: 'Dir. de Eventos',
+        owner: 'Diretor de Eventos',
         deadline: '2027-10-18',
         budgetCost: 220,
         budgetRevenue: 650,
@@ -529,7 +546,7 @@
         startTime: '18:30',
         endTime: '21:30',
         location: 'Auditório da UPE',
-        directorate: 'Eventos',
+        directorate: 'Diretor de Eventos',
         tags: ['Direito', 'Odontologia'],
         description: 'Sessão temática de terror e integração no Auditório da UPE. Bilheteria na hora (individual / casadinha) e entrada liberada para lanches.',
         checklist: makeChecklist([
@@ -545,7 +562,7 @@
         category: 'marketing',
         status: 'planejado',
         priority: 'alta',
-        owner: 'Dir. de Marketing',
+        owner: 'Mídia',
         deadline: '2027-10-28',
         budgetCost: 0,
         budgetRevenue: 1600,
@@ -555,7 +572,7 @@
         startTime: '',
         endTime: '',
         location: 'UPE Campus Arcoverde',
-        directorate: 'Marketing & Mídia',
+        directorate: 'Mídia',
         tags: ['Futsal', 'Vôlei de Quadra', 'Vôlei de Areia', 'Beach Tênis', 'Xadrez/Dama/Dominó', 'E-Sports', 'Horas-Aula'],
         description: 'Janela oficial de inscrições para o Interperíodos UPE 2027 (coletivos, duplas, tabuleiro e E-Sports).',
         checklist: makeChecklist([
@@ -570,7 +587,7 @@
         category: 'campeonato',
         status: 'planejado',
         priority: 'alta',
-        owner: 'Dir. de Esportes',
+        owner: 'Diretor de Esportes',
         deadline: '2027-11-06',
         budgetCost: 2600,
         budgetRevenue: 3400,
@@ -580,7 +597,7 @@
         startTime: '08:00',
         endTime: '20:00',
         location: 'Quadra do Barão',
-        directorate: 'Esportes',
+        directorate: 'Diretor de Esportes',
         tags: ['Futsal', 'Vôlei de Quadra', 'Vôlei de Areia', 'Beach Tênis', 'Xadrez/Dama/Dominó', 'E-Sports', 'Horas-Aula'],
         description: 'Principal torneio interno da UPE Arcoverde! Locais sugeridos: Quadra do Barão, Quadra do Carlos Rios, Arcoplay e campus UPE.',
         checklist: makeChecklist([
@@ -596,7 +613,7 @@
         category: 'diretoria',
         status: 'planejado',
         priority: 'media',
-        owner: 'Vice-Diretoria',
+        owner: 'Secretário',
         deadline: '2027-12-04',
         budgetCost: 600,
         budgetRevenue: 0,
@@ -606,7 +623,7 @@
         startTime: '18:00',
         endTime: '22:00',
         location: 'A definir',
-        directorate: 'Geral / CAOA & CAAB',
+        directorate: 'Secretário',
         tags: ['Direito', 'Odontologia'],
         description: 'Encerramento do ano de 2027, prestação de contas final e passagem/planejamento para a gestão 2028.',
         checklist: makeChecklist([
@@ -3083,6 +3100,15 @@
       }
     }
 
+    const brandPill = document.querySelector('.brand-pill');
+    if (brandPill) {
+      if (snap.status === 'connected' && snap.member && snap.member.directorate) {
+        brandPill.textContent = `CHAPA OLIMPO • ${snap.member.directorate.toUpperCase()}`;
+      } else {
+        brandPill.textContent = 'CHAPA OLIMPO • GESTÃO';
+      }
+    }
+
     // Show matching section inside #cloud-modal
     const secs = {
       setup: document.getElementById('cloud-sec-setup'),
@@ -3184,10 +3210,22 @@
     });
   }
 
+  function updateMemberRolePreview() {
+    const dirSel = document.getElementById('member-directorate');
+    const preview = document.getElementById('member-role-preview');
+    if (!dirSel || !preview) return;
+    const isAdminCargo = ADMIN_CARGOS.has(dirSel.value);
+    preview.innerHTML = isAdminCargo
+      ? 'Permissão automática: <strong>Admin</strong> (pode gerenciar equipe)'
+      : 'Permissão automática: <strong>Diretor(a)</strong> (edita eventos em tempo real)';
+  }
+
   function bindCloudEvents() {
     const memberDir = document.getElementById('member-directorate');
     if (memberDir) {
       memberDir.innerHTML = DIRECTORATES.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+      memberDir.addEventListener('change', updateMemberRolePreview);
+      updateMemberRolePreview();
     }
 
     const openBtn = document.getElementById('btn-cloud-sync');
@@ -3352,14 +3390,16 @@
       addMemberForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         try {
+          const selectedDir = document.getElementById('member-directorate').value;
           await window.ArcadiaCloud.addBoardMember({
             email: document.getElementById('member-email').value,
             name: document.getElementById('member-name').value,
-            directorate: document.getElementById('member-directorate').value,
-            role: document.getElementById('member-role').value
+            directorate: selectedDir,
+            role: ADMIN_CARGOS.has(selectedDir) ? 'admin' : 'diretor'
           });
           document.getElementById('member-email').value = '';
           document.getElementById('member-name').value = '';
+          updateMemberRolePreview();
           showToast('Diretor(a) autorizado(a) na Chapa Olimpo!');
         } catch (err) {
           showToast('Erro ao adicionar membro: ' + (err.message || err));
