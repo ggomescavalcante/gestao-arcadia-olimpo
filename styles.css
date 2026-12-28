@@ -740,6 +740,39 @@ h1, h2, h3, h4 {
   overflow: hidden;
 }
 
+.active-filter-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 9px 14px;
+  background: rgba(245, 124, 0, 0.16);
+  border-bottom: 1px solid var(--border-strong);
+  font-size: 0.82rem;
+  color: var(--text);
+}
+
+[data-theme="parchment"] .active-filter-banner {
+  background: rgba(217, 98, 0, 0.12);
+  color: #2a0d07;
+}
+
+.active-filter-clear {
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--primary);
+  background: var(--primary);
+  color: #190603;
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.active-filter-clear:hover {
+  background: var(--primary-hover);
+}
+
 /* ==========================================================================
    MONTH VIEW
    ========================================================================== */
