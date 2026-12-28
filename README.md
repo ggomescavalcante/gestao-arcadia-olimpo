@@ -23,9 +23,13 @@ Funciona **100% no navegador** e pode operar em dois modos:
    - ID do primeiro documento: **seu e-mail em letras minúsculas** (ex.: `seuemail@gmail.com`)
    - Campos do documento:
      - `email` *(string)*: `seuemail@gmail.com`
-     - `name` *(string)*: `Seu Nome (Vice-Diretoria)`
-     - `role` *(string)*: `admin`
-     - `directorate` *(string)*: `Presidência`
+     - `name` *(string)*: `Seu Nome`
+     - `role` *(string)*: `admin` *(apenas **Presidente** e **Vice-presidente** devem receber `admin`)*
+     - `directorate` *(string)*: `Vice-presidente` *(ou `Presidente`)*
+
+### Cargos oficiais da Chapa Olimpo (7)
+- **Admin (`role: "admin"`):** `Presidente`, `Vice-presidente` (podem gerenciar a equipe autorizada)
+- **Diretor (`role: "diretor"`):** `Tesoureiro`, `Secretário`, `Diretor de Esportes`, `Mídia`, `Diretor de Eventos` (criam e editam eventos em tempo real)
 6. Vá em **Configurações do projeto (ícone ⚙️) → Seus aplicativos → Web (`</>`)**:
    - Dê o nome `Calendário Arcádia Olimpo` e registre o app.
    - Copie o objeto `firebaseConfig` e cole em **`firebase-config.js`** (substituindo `null`).
@@ -59,7 +63,7 @@ Funciona **100% no navegador** e pode operar em dois modos:
 1. Abra o link do GitHub Pages e clique em **Entrar com Google** com a sua conta `admin`.
 2. Clique no botão verde da Nuvem no topo do painel.
 3. Clique em **Enviar eventos locais p/ Nuvem** se quiser subir as sugestões iniciais de 2027.
-4. Na seção **Equipe Autorizada**, cadastre o e-mail, nome, diretoria e permissão (`diretor` ou `admin`) de cada membro da Chapa Olimpo.
+4. Na seção **Equipe Autorizada**, cadastre o e-mail, nome e cargo de cada membro da Chapa Olimpo — o app define automaticamente `admin` apenas para **Presidente** e **Vice-presidente**, e `diretor` para os demais cargos.
    - Para login via **E-mail/senha**, crie a senha inicial do diretor em **Firebase Console → Authentication → Users → Add user** (e peça para confirmar o e-mail clicando no link enviado).
    - Para login via **Google**, basta o e-mail estar cadastrado em **Equipe Autorizada**!
 
