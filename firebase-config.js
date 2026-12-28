@@ -1,19 +1,12 @@
 // ==========================================================================
 // CONFIGURAÇÃO DO FIREBASE — A.A.A. ARCÁDIA (CHAPA OLIMPO)
 // ==========================================================================
-// Cole abaixo o objeto firebaseConfig gerado no Firebase Console
-// (Configurações do Projeto -> Seus aplicativos -> Aplicativo da Web).
-//
-// Exemplo:
-// window.ARCADIA_FIREBASE_CONFIG = {
-//   apiKey: "AIzaSy...",
-//   authDomain: "arcadia-olimpo.firebaseapp.com",
-//   projectId: "arcadia-olimpo",
-//   storageBucket: "arcadia-olimpo.firebasestorage.app",
-//   messagingSenderId: "1234567890",
-//   appId: "1:1234567890:web:abcdef123456"
-// };
-//
-// Enquanto estiver como null, o calendário funciona normalmente no modo local
-// (localStorage) ou com a configuração salva pelo botão "Conectar Nuvem".
-window.ARCADIA_FIREBASE_CONFIG = null;
+window.ARCADIA_FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCToWJC65BspcAm4Pz9PMWl6_55rsRSjcw",
+  authDomain: "arcadia-olimpo.firebaseapp.com",
+  projectId: "arcadia-olimpo",
+  storageBucket: "arcadia-olimpo.firebasestorage.app",
+  messagingSenderId: "845440932798",
+  appId: "1:845440932798:web:c294c103ec88adaad777ef",
+  measurementId: "G-L1NMQYJ7EK"
+};
