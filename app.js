@@ -3212,6 +3212,10 @@
     if (exportDd) exportDd.hidden = !isAdmin;
     const uploadBtn = document.getElementById('btn-cloud-upload-local');
     if (uploadBtn) uploadBtn.hidden = !isAdmin;
+    const adminActions = document.getElementById('cloud-admin-actions');
+    if (adminActions) adminActions.hidden = !isAdmin;
+    const addMemberForm = document.getElementById('cloud-add-member-form');
+    if (addMemberForm) addMemberForm.hidden = !isAdmin;
   }
 
   function applyAuthLock(locked) {
@@ -3342,6 +3346,27 @@
     updateSaveStatus();
   }
 
+  function getInitials(name, email) {
+    const base = String(name || email || '?').trim();
+    const parts = base.split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) {
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+    return base.slice(0, 2).toUpperCase();
+  }
+
+  function renderMemberAvatar(photoURL, name, email) {
+    const initials = escapeHtml(getInitials(name, email));
+    const safePhoto = (typeof photoURL === 'string' && /^https:\/\//i.test(photoURL)) ? photoURL : '';
+    if (safePhoto) {
+      return `<span class="team-avatar">
+        <img class="team-avatar-img" src="${escapeHtml(safePhoto)}" alt="${escapeHtml(name || email)}" referrerpolicy="no-referrer">
+        <span class="team-avatar-initials" hidden>${initials}</span>
+      </span>`;
+    }
+    return `<span class="team-avatar"><span class="team-avatar-initials">${initials}</span></span>`;
+  }
+
   function renderTeamList(snap) {
     const listEl = document.getElementById('cloud-team-list');
     const countEl = document.getElementById('cloud-team-count');
@@ -3351,16 +3376,22 @@
     const members = snap.members || [];
     const isAdmin = snap.member && snap.member.role === 'admin';
     const myEmail = snap.member ? snap.member.email : '';
+    const myAuthEmail = (snap.user && snap.user.email) ? snap.user.email.toLowerCase() : '';
+    const myAuthPhoto = (snap.user && snap.user.photoURL) ? snap.user.photoURL : '';
 
     if (countEl) countEl.textContent = String(members.length);
     if (addForm) addForm.hidden = !isAdmin;
 
     listEl.innerHTML = members.map(m => {
       const canRemove = isAdmin && m.email !== myEmail;
+      const photo = m.photoURL || (m.email === myAuthEmail ? myAuthPhoto : '');
       return `<li class="team-row">
-        <div class="team-row-info">
-          <span class="team-name">${escapeHtml(m.name || m.email)}</span>
-          <span class="team-meta">${escapeHtml(m.email)} &bull; ${escapeHtml(m.directorate || 'Geral')}</span>
+        <div class="team-row-left">
+          ${renderMemberAvatar(photo, m.name, m.email)}
+          <div class="team-row-info">
+            <span class="team-name">${escapeHtml(m.name || m.email)}</span>
+            <span class="team-meta">${escapeHtml(m.email)} &bull; ${escapeHtml(m.directorate || 'Geral')}</span>
+          </div>
         </div>
         <div class="team-row-actions">
           <span class="role-pill ${m.role === 'admin' ? 'admin' : 'diretor'}">${m.role === 'admin' ? 'Admin' : 'Diretor'}</span>
@@ -3368,6 +3399,14 @@
         </div>
       </li>`;
     }).join('');
+
+    listEl.querySelectorAll('.team-avatar-img').forEach(img => {
+      img.addEventListener('error', () => {
+        img.hidden = true;
+        const fallback = img.parentElement && img.parentElement.querySelector('.team-avatar-initials');
+        if (fallback) fallback.hidden = false;
+      });
+    });
 
     listEl.querySelectorAll('[data-remove-member]').forEach(btn => {
       btn.addEventListener('click', async () => {
