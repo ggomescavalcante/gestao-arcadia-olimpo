@@ -22,7 +22,7 @@
           <div class="brand-titles">
             <div class="brand-title-row">
               <h1 class="brand-title">A.A.A. ARCÁDIA</h1>
-              <span class="brand-pill">CHAPA OLIMPO &bull; VICE-DIRETORIA</span>
+              <span class="brand-pill">CHAPA OLIMPO &bull; GESTÃO</span>
             </div>
             <p class="brand-subtitle">
               DIREITO ⚖️ &bull; ODONTOLOGIA 🦷 &bull; UPE CAMPUS ARCOVERDE &bull; <span class="brand-motto">ARCÁDIA DOMINA</span>
@@ -313,7 +313,7 @@
 
           <div class="form-group">
             <label for="ev-owner">Responsável (Nome) <span class="opt">(gestão)</span></label>
-            <input type="text" id="ev-owner" list="owner-suggestions" maxlength="80" placeholder="Ex.: Vice-Diretoria, João (Esportes)">
+            <input type="text" id="ev-owner" list="owner-suggestions" maxlength="80" placeholder="Ex.: Vice-presidente, Nome do Diretor">
             <datalist id="owner-suggestions"></datalist>
           </div>
 
@@ -604,12 +604,11 @@
               <h5 class="cloud-add-title">+ Adicionar Diretor(a) autorizado</h5>
               <div class="cloud-add-grid">
                 <input type="email" id="member-email" required placeholder="E-mail (Google ou login)">
-                <input type="text" id="member-name" required maxlength="100" placeholder="Nome / Cargo">
+                <input type="text" id="member-name" required maxlength="100" placeholder="Nome do membro">
                 <select id="member-directorate"></select>
-                <select id="member-role">
-                  <option value="diretor">Diretor(a)</option>
-                  <option value="admin">Admin (gerenciar equipe)</option>
-                </select>
+                <div class="cloud-hint" id="member-role-preview" style="display:flex;align-items:center;padding:7px 9px;border-radius:var(--radius-sm);background:var(--surface-elevated);border:1px solid var(--border-subtle);">
+                  Permissão automática: <strong>&nbsp;Admin</strong>
+                </div>
               </div>
               <button type="submit" class="btn btn-primary btn-sm">Autorizar na Chapa Olimpo</button>
             </form>
