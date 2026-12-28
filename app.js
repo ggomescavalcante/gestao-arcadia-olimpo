@@ -1839,7 +1839,6 @@
         document.getElementById('filter-directorate').value = state.filters.directorate;
         state.view = 'agenda';
         render();
-        showToast(`Filtrando por diretoria: ${state.filters.directorate} (limpa automaticamente ao voltar para Mês)`);
       });
     });
 
