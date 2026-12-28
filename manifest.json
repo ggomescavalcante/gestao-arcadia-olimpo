@@ -1,0 +1,20 @@
+{
+  "name": "Calendário de Gestão — A.A.A. Arcádia (Chapa Olimpo)",
+  "short_name": "Arcádia Olimpo",
+  "description": "Calendário dinâmico de gestão em tempo real da A.A.A. Arcádia — UPE Campus Arcoverde.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#2a0905",
+  "background_color": "#160705",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "assets/logo-arcadia.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}
