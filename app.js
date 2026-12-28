@@ -3273,6 +3273,9 @@
       }
     }
 
+    const headerLogoutBtn = document.getElementById('btn-header-logout');
+    if (headerLogoutBtn) headerLogoutBtn.hidden = snap.status !== 'connected';
+
     prevCloudStatus = snap.status;
     syncAdminControlsVisibility();
     updateSaveStatus();
@@ -3451,9 +3454,18 @@
     document.querySelectorAll('[data-cloud-signout]').forEach(btn => {
       btn.addEventListener('click', async () => {
         await window.ArcadiaCloud.signOut();
-        showToast('Você saiu da conta da nuvem.');
+        showToast('Logoff realizado com sucesso.');
       });
     });
+
+    const headerLogoutBtn = document.getElementById('btn-header-logout');
+    if (headerLogoutBtn) {
+      headerLogoutBtn.addEventListener('click', async () => {
+        if (!confirm('Deseja fazer logoff da sua conta?')) return;
+        await window.ArcadiaCloud.signOut();
+        showToast('Logoff realizado com sucesso.');
+      });
+    }
 
     // Upload local events to Firestore
     const uploadBtn = document.getElementById('btn-cloud-upload-local');
