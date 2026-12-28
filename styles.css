@@ -170,6 +170,18 @@ h1, h2, h3, h4 {
   box-shadow: var(--shadow-md);
   position: relative;
   z-index: 30;
+  overflow: hidden;
+}
+
+.brand-header::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.08;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='64' viewBox='0 0 48 64'%3E%3Crect x='4' y='0' width='4' height='64' fill='%23F5C451'/%3E%3Crect x='14' y='0' width='4' height='64' fill='%23F5C451'/%3E%3Crect x='24' y='0' width='4' height='64' fill='%23F5C451'/%3E%3Crect x='34' y='0' width='4' height='64' fill='%23F5C451'/%3E%3Crect x='0' y='0' width='48' height='6' fill='%23F57C00'/%3E%3Crect x='0' y='58' width='48' height='6' fill='%23F57C00'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-size: 48px 100%;
 }
 
 .brand-header-inner {
@@ -181,6 +193,8 @@ h1, h2, h3, h4 {
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
+  position: relative;
+  z-index: 1;
 }
 
 .brand-identity {
@@ -738,6 +752,33 @@ h1, h2, h3, h4 {
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
   overflow: hidden;
+  position: relative;
+}
+
+.calendar-viewport::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 340px;
+  height: 340px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: url("assets/logo-arcadia.jpg") center / cover no-repeat;
+  opacity: 0.045;
+  filter: saturate(0.75);
+  pointer-events: none;
+  z-index: 0;
+}
+
+[data-theme="parchment"] .calendar-viewport::after {
+  opacity: 0.055;
+  mix-blend-mode: multiply;
+}
+
+.calendar-viewport > * {
+  position: relative;
+  z-index: 1;
 }
 
 .active-filter-banner {
@@ -2239,6 +2280,23 @@ h1, h2, h3, h4 {
   color: #faf0e1;
 }
 
+.gestao-topbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.gestao-crest-mini {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--gold);
+  box-shadow: 0 0 12px rgba(245, 196, 81, 0.35);
+  flex-shrink: 0;
+}
+
 .gestao-topbar-title {
   font-family: var(--font-display);
   font-size: 1.45rem;
@@ -3094,6 +3152,41 @@ button, a, select, input {
   }
 }
 
+.greek-ornament-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 10px;
+  color: var(--gold);
+  font-size: 0.78rem;
+  opacity: 0.85;
+}
+
+.greek-ornament-divider::before,
+.greek-ornament-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border-strong), transparent);
+}
+
+.crest-laurel-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.laurel-svg {
+  filter: drop-shadow(0 0 6px rgba(245, 196, 81, 0.45));
+  flex-shrink: 0;
+}
+
+.laurel-svg-right {
+  transform: scaleX(-1);
+}
+
 /* Full-screen Auth Lock Gate (when Firebase is configured & user not signed in) */
 body.auth-locked {
   overflow: hidden;
@@ -3197,6 +3290,10 @@ body.auth-locked #cloud-modal-close {
     border: 1px solid #8c230f !important;
     box-shadow: none !important;
     background: #fff !important;
+  }
+
+  .calendar-viewport::after {
+    display: none !important;
   }
 
   .month-weekdays {
