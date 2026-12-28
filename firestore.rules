@@ -1,0 +1,299 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Application: A.A.A. Arcádia — Chapa Olimpo (Vice-Diretoria)
+    // Edition: Cloud Firestore Standard Edition
+    //
+    // Collection: board_members
+    // Document ID: {memberEmail} (lowercase verified e-mail address)
+    // Purpose: Allowlist & RBAC roles for authorized board members.
+    // Fields:
+    //   - email: string (required, valid email, 5..120 chars, lowercase, == memberEmail)
+    //   - name: string (required, 1..100 chars)
+    //   - role: string (required, enum: ['admin', 'diretor'])
+    //   - directorate: string (required, 0..80 chars)
+    //   - addedBy: string (optional, 0..120 chars)
+    //   - createdAt: string (optional, 0..40 chars, ISO-8601 string)
+    //   - updatedAt: string (optional, 0..40 chars, ISO-8601 string)
+    //
+    // Note: cloud-sync.js currently uses setDoc() when editing a board member,
+    // overwriting createdAt/addedBy. Hardening recommendation: preserve
+    // createdAt/addedBy via updateDoc() or serverTimestamp() and enforce
+    // immutability on update.
+    //
+    // Collection: events
+    // Document ID: {eventId} (1..120 chars, e.g., 'ev-...' or 'seed-2027-01')
+    // Purpose: Real-time shared calendar events for authorized board members.
+    // Fields:
+    //   - id: string (optional, 1..120 chars, must equal eventId if present)
+    //   - title: string (required, 1..140 chars)
+    //   - category: string (required, enum: ['campeonato', 'treino', 'festa', 'cultural', 'diretoria', 'marketing'])
+    //   - status: string (required, enum: ['planejado', 'em_producao', 'confirmado', 'concluido', 'cancelado'])
+    //   - priority: string (required, enum: ['alta', 'media', 'baixa'])
+    //   - startDate: string (required, YYYY-MM-DD format)
+    //   - endDate: string (optional, "" or YYYY-MM-DD format)
+    //   - startTime: string (optional, "" or HH:MM 24h format)
+    //   - endTime: string (optional, "" or HH:MM 24h format)
+    //   - deadline: string (optional, "" or YYYY-MM-DD format)
+    //   - location: string (optional, 0..140 chars)
+    //   - directorate: string (optional, 0..80 chars)
+    //   - owner: string (optional, 0..100 chars)
+    //   - budgetCost: number (optional, 0..10000000)
+    //   - budgetRevenue: number (optional, 0..10000000)
+    //   - tags: list<string> (optional, size <= 15, spot-checked item <= 40 chars)
+    //   - description: string (optional, 0..2000 chars)
+    //   - internalNotes: string (optional, 0..2000 chars)
+    //   - checklist: list<map> (optional, size <= 40, spot-checked {id, text, done})
+    //   - seriesId: string (optional, 0..80 chars)
+    //   - updatedBy: string (optional, 0..120 chars)
+    //   - updatedAt: string (optional, 0..40 chars)
+    //
+    // Note: Date regex checks format and month/day bounds only (not full
+    // calendar logic such as Feb 31). CEL does not support loops, so list
+    // elements are bounded by size and spot-checked at first/last index.
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Authentication & RBAC Helper Functions
+    // ===============================================================
+
+    // True when request has a signed-in user with a non-empty verified email
+    function hasVerifiedEmail() {
+      return request.auth != null &&
+        ('email' in request.auth.token) &&
+        request.auth.token.email is string &&
+        request.auth.token.email.size() > 0 &&
+        ('email_verified' in request.auth.token) &&
+        request.auth.token.email_verified == true;
+    }
+
+    // Normalized lowercase email of the authenticated caller
+    function userEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    // True when caller has a verified email present in the board_members allowlist
+    function isBoardMember() {
+      return hasVerifiedEmail() &&
+        exists(/databases/$(database)/documents/board_members/$(userEmail()));
+    }
+
+    // True when caller is an allowlisted board member with role == 'admin'
+    function isAdmin() {
+      return isBoardMember() &&
+        get(/databases/$(database)/documents/board_members/$(userEmail())).data.get('role', '') == 'admin';
+    }
+
+    // ===============================================================
+    // Validation Helper Functions
+    // ===============================================================
+
+    // Validate basic email format and length bounds
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() >= 5 &&
+        email.size() <= 120 &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // Validate YYYY-MM-DD string format (month 01-12, day 01-31)
+    // Note: Validates format only, not full calendar validity (e.g., Feb 31).
+    function isValidDateOnly(dateStr) {
+      return dateStr is string &&
+        dateStr.matches("^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$");
+    }
+
+    // Validate HH:MM 24-hour time string format
+    function isValidTimeOnly(timeStr) {
+      return timeStr is string &&
+        timeStr.matches("^([01]\\d|2[0-3]):[0-5]\\d$");
+    }
+
+    // Validate optional string field (if present, must be string within [minLen, maxLen])
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) ||
+        (data[field] is string &&
+         data[field].size() >= minLen &&
+         data[field].size() <= maxLen);
+    }
+
+    // Validate optional date field (if present, must be "" or YYYY-MM-DD)
+    function isValidOptionalDate(data, field) {
+      return !(field in data) ||
+        (data[field] is string &&
+         (data[field] == "" || isValidDateOnly(data[field])));
+    }
+
+    // Validate optional time field (if present, must be "" or HH:MM)
+    function isValidOptionalTime(data, field) {
+      return !(field in data) ||
+        (data[field] is string &&
+         (data[field] == "" || isValidTimeOnly(data[field])));
+    }
+
+    // Validate optional non-negative monetary number (rejects NaN, Infinity, negatives)
+    function isValidOptionalBudget(data, field) {
+      return !(field in data) ||
+        (data[field] is number &&
+         data[field] >= 0 &&
+         data[field] <= 10000000);
+    }
+
+    // Validate single tag element
+    function isValidTagItem(tag) {
+      return tag is string && tag.size() <= 40;
+    }
+
+    // Validate optional tags list (size <= 15, spot-check first/last elements)
+    function isValidOptionalTags(data) {
+      return !('tags' in data) ||
+        (data.tags is list &&
+         data.tags.size() <= 15 &&
+         (data.tags.size() == 0 ||
+          (isValidTagItem(data.tags[0]) &&
+           isValidTagItem(data.tags[data.tags.size() - 1]))));
+    }
+
+    // Validate single checklist item map matching cloud-sync.js schema
+    function isValidChecklistItem(item) {
+      return item is map &&
+        item.keys().hasOnly(['id', 'text', 'done']) &&
+        item.keys().hasAll(['id', 'text', 'done']) &&
+        item.id is string && item.id.size() <= 40 &&
+        item.text is string && item.text.size() <= 160 &&
+        item.done is bool;
+    }
+
+    // Validate optional checklist list (size <= 40, spot-check first/last elements)
+    function isValidOptionalChecklist(data) {
+      return !('checklist' in data) ||
+        (data.checklist is list &&
+         data.checklist.size() <= 40 &&
+         (data.checklist.size() == 0 ||
+          (isValidChecklistItem(data.checklist[0]) &&
+           isValidChecklistItem(data.checklist[data.checklist.size() - 1]))));
+    }
+
+    // ===============================================================
+    // Domain Validators (called in BOTH create and update)
+    // ===============================================================
+
+    function isValidBoardMember(data, memberEmail) {
+      let allowedKeys = [
+        'email', 'name', 'role', 'directorate',
+        'addedBy', 'createdAt', 'updatedAt'
+      ];
+      let requiredKeys = ['email', 'name', 'role', 'directorate'];
+
+      return data.keys().hasOnly(allowedKeys) &&
+        data.keys().hasAll(requiredKeys) &&
+        memberEmail is string &&
+        memberEmail == memberEmail.lower() &&
+        isValidEmail(data.email) &&
+        data.email == memberEmail &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        data.role is string && data.role in ['admin', 'diretor'] &&
+        data.directorate is string && data.directorate.size() <= 80 &&
+        isValidOptionalString(data, 'addedBy', 0, 120) &&
+        isValidOptionalString(data, 'createdAt', 0, 40) &&
+        isValidOptionalString(data, 'updatedAt', 0, 40);
+    }
+
+    function isValidEvent(data, eventId) {
+      let allowedKeys = [
+        'id', 'title', 'category', 'status', 'priority',
+        'startDate', 'endDate', 'startTime', 'endTime', 'deadline',
+        'location', 'directorate', 'owner',
+        'budgetCost', 'budgetRevenue',
+        'tags', 'description', 'internalNotes', 'checklist',
+        'seriesId', 'updatedBy', 'updatedAt'
+      ];
+      let requiredKeys = ['title', 'category', 'status', 'priority', 'startDate'];
+      let allowedCategories = [
+        'campeonato', 'treino', 'festa', 'cultural', 'diretoria', 'marketing'
+      ];
+      let allowedStatuses = [
+        'planejado', 'em_producao', 'confirmado', 'concluido', 'cancelado'
+      ];
+      let allowedPriorities = ['alta', 'media', 'baixa'];
+
+      return data.keys().hasOnly(allowedKeys) &&
+        data.keys().hasAll(requiredKeys) &&
+        eventId is string && eventId.size() >= 1 && eventId.size() <= 120 &&
+        (!('id' in data) ||
+          (data.id is string &&
+           data.id.size() >= 1 &&
+           data.id.size() <= 120 &&
+           data.id == eventId)) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+        data.category is string && data.category in allowedCategories &&
+        data.status is string && data.status in allowedStatuses &&
+        data.priority is string && data.priority in allowedPriorities &&
+        isValidDateOnly(data.startDate) &&
+        isValidOptionalDate(data, 'endDate') &&
+        isValidOptionalDate(data, 'deadline') &&
+        isValidOptionalTime(data, 'startTime') &&
+        isValidOptionalTime(data, 'endTime') &&
+        isValidOptionalString(data, 'location', 0, 140) &&
+        isValidOptionalString(data, 'directorate', 0, 80) &&
+        isValidOptionalString(data, 'owner', 0, 100) &&
+        isValidOptionalString(data, 'description', 0, 2000) &&
+        isValidOptionalString(data, 'internalNotes', 0, 2000) &&
+        isValidOptionalString(data, 'seriesId', 0, 80) &&
+        isValidOptionalString(data, 'updatedBy', 0, 120) &&
+        isValidOptionalString(data, 'updatedAt', 0, 40) &&
+        isValidOptionalBudget(data, 'budgetCost') &&
+        isValidOptionalBudget(data, 'budgetRevenue') &&
+        isValidOptionalTags(data) &&
+        isValidOptionalChecklist(data);
+    }
+
+    // ===============================================================
+    // Collections
+    // ===============================================================
+
+    // Allowlist & roles of board members.
+    // Verified users may read ONLY their own document to check authorization
+    // right after sign-in; allowlisted members may read/list the board roster.
+    // Only admins may manage members, and admins cannot demote or delete themselves.
+    match /board_members/{memberEmail} {
+      allow read: if isBoardMember() ||
+        (hasVerifiedEmail() && userEmail() == memberEmail);
+
+      allow create: if isAdmin() &&
+        isValidBoardMember(request.resource.data, memberEmail);
+
+      allow update: if isAdmin() &&
+        isValidBoardMember(request.resource.data, memberEmail) &&
+        (userEmail() != memberEmail || request.resource.data.role == 'admin');
+
+      allow delete: if isAdmin() &&
+        userEmail() != memberEmail;
+    }
+
+    // Shared calendar events accessible only to allowlisted board members.
+    match /events/{eventId} {
+      allow read, delete: if isBoardMember();
+
+      allow create: if isBoardMember() &&
+        isValidEvent(request.resource.data, eventId);
+
+      allow update: if isBoardMember() &&
+        isValidEvent(request.resource.data, eventId);
+    }
+
+    // ===============================================================
+    // Default Deny
+    // ===============================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
