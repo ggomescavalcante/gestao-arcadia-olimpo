@@ -16,12 +16,12 @@
   const WEEKDAYS_SHORT = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 
   const CATEGORIES = {
-    campeonato: { id: 'campeonato', label: 'Campeonatos & Jogos', shortLabel: 'Jogos', color: '#FF5722', icon: '🏆' },
-    treino:     { id: 'treino',     label: 'Treinos & Seletivas', shortLabel: 'Treino', color: '#F5C451', icon: '⚽' },
-    festa:      { id: 'festa',      label: 'Festas & Calouradas', shortLabel: 'Festa', color: '#E91E63', icon: '🎉' },
-    cultural:   { id: 'cultural',   label: 'Cultural & Extensão', shortLabel: 'Cultural', color: '#AB47BC', icon: '🎬' },
-    diretoria:  { id: 'diretoria',  label: 'Diretoria & Reuniões', shortLabel: 'Diretoria', color: '#FF9800', icon: '⚖️' },
-    marketing:  { id: 'marketing',  label: 'Lojinha & Mídia', shortLabel: 'Mídia', color: '#26C6DA', icon: '🛍️' }
+    campeonato: { id: 'campeonato', label: 'Campeonatos e Jogos', shortLabel: 'Jogos', color: '#FF5722', icon: '🏆' },
+    treino:     { id: 'treino',     label: 'Treinos e Seletivas', shortLabel: 'Treino', color: '#F5C451', icon: '⚽' },
+    festa:      { id: 'festa',      label: 'Festas e Calouradas', shortLabel: 'Festa', color: '#E91E63', icon: '🎉' },
+    cultural:   { id: 'cultural',   label: 'Cultural e Extensão', shortLabel: 'Cultural', color: '#AB47BC', icon: '🎬' },
+    diretoria:  { id: 'diretoria',  label: 'Diretoria e Reuniões', shortLabel: 'Diretoria', color: '#FF9800', icon: '⚖️' },
+    marketing:  { id: 'marketing',  label: 'Lojinha e Mídia', shortLabel: 'Mídia', color: '#26C6DA', icon: '🛍️' }
   };
 
   const STATUSES = {
@@ -79,6 +79,9 @@
     'Vôlei de Quadra',
     'Vôlei de Areia',
     'Beach Tênis',
+    'Tênis de Mesa',
+    'Natação',
+    'Handebol',
     'Xadrez/Dama/Dominó',
     'E-Sports',
     'Direito',
@@ -90,7 +93,7 @@
   const TEMPLATES = [
     {
       id: 'tpl-interupe',
-      label: 'Campeonato / INTERUPE',
+      label: 'Jogos',
       title: 'INTERUPE — Etapa / Jogos',
       category: 'campeonato',
       status: 'planejado',
@@ -110,7 +113,7 @@
     },
     {
       id: 'tpl-treino',
-      label: 'Treino Semanal',
+      label: 'Treino',
       title: 'Treino Arcádia — Futsal / Vôlei',
       category: 'treino',
       status: 'confirmado',
@@ -129,7 +132,7 @@
     {
       id: 'tpl-festa',
       label: 'Calourada / Festa',
-      title: 'Calourada UPE — Arcádia Domina',
+      title: 'Calourada UPE — A.A.A. Arcádia',
       category: 'festa',
       status: 'planejado',
       startTime: '22:00',
@@ -167,7 +170,7 @@
     },
     {
       id: 'tpl-reuniao',
-      label: 'Reunião Diretoria',
+      label: 'Diretoria',
       title: 'Reunião Geral da Diretoria',
       category: 'diretoria',
       status: 'confirmado',
@@ -185,8 +188,8 @@
     },
     {
       id: 'tpl-lojinha',
-      label: 'Lojinha / Mídia',
-      title: 'Drop Lojinha & Campanha @aaa.arcadia',
+      label: 'Mídia',
+      title: 'Drop Lojinha e Campanha @aaa.arcadia',
       category: 'marketing',
       status: 'planejado',
       startTime: '12:00',
@@ -200,6 +203,43 @@
         'Fechar orçamento e prazo com a fornecedora',
         'Abrir formulário de encomendas e chave PIX',
         'Gravar Reels/Stories de divulgação'
+      ]
+    },
+    {
+      id: 'tpl-sec-tes',
+      label: 'Secretaria e Tesouraria',
+      title: 'Secretaria e Tesouraria — Fechamento / Ata',
+      category: 'diretoria',
+      status: 'planejado',
+      startTime: '18:00',
+      endTime: '19:30',
+      location: 'UPE Campus Arcoverde',
+      directorate: 'Tesoureiro',
+      tags: ['Direito', 'Odontologia'],
+      description: 'Prestação de contas, controle de caixa, ofícios, atas e documentação oficial da A.A.A. Arcádia.',
+      checklist: [
+        'Consolidar comprovantes e notas fiscais',
+        'Atualizar planilha de caixa e saldos',
+        'Redigir ata / ofício da reunião',
+        'Arquivar documentos no Drive da Atlética'
+      ]
+    },
+    {
+      id: 'tpl-geral',
+      label: 'Geral',
+      title: 'Atividade Geral — A.A.A. Arcádia',
+      category: 'diretoria',
+      status: 'planejado',
+      startTime: '',
+      endTime: '',
+      location: 'UPE Campus Arcoverde',
+      directorate: 'Presidente',
+      tags: ['Direito', 'Odontologia'],
+      description: 'Atividade ou compromisso geral da A.A.A. Arcádia.',
+      checklist: [
+        'Definir responsável e prazo interno',
+        'Confirmar local e participantes',
+        'Alinhar divulgação se necessário'
       ]
     }
   ];
@@ -333,7 +373,7 @@
       },
       {
         id: 'seed-2027-02',
-        title: 'Seletivas & Treino Aberto 2027.1',
+        title: 'Seletivas e Treino Aberto 2027.1',
         category: 'treino',
         status: 'planejado',
         priority: 'media',
@@ -427,7 +467,7 @@
         tags: ['Direito', 'Odontologia'],
         description: 'Comemoração oficial de fundação da A.A.A. Arcádia (fundada em 1º de maio de 2024). Campanha especial de fotos, vídeo e integração.',
         checklist: makeChecklist([
-          'Produzir vídeo retrospectiva Arcádia Domina',
+          'Produzir vídeo retrospectiva A.A.A. Arcádia',
           'Publicar arte comemorativa de 3 anos',
           'Organizar encontro de membros e ex-diretores'
         ])
@@ -459,7 +499,7 @@
       },
       {
         id: 'seed-2027-07',
-        title: 'Fechamento de Caixa & Balanço 2027.1',
+        title: 'Fechamento de Caixa e Balanço 2027.1',
         category: 'diretoria',
         status: 'planejado',
         priority: 'alta',
@@ -483,7 +523,7 @@
       },
       {
         id: 'seed-2027-08',
-        title: 'Volta às Aulas & Reunião 2027.2',
+        title: 'Volta às Aulas e Reunião 2027.2',
         category: 'diretoria',
         status: 'planejado',
         priority: 'media',
@@ -609,7 +649,7 @@
       },
       {
         id: 'seed-2027-13',
-        title: 'Confraternização & Balanço Anual 2027',
+        title: 'Confraternização e Balanço Anual 2027',
         category: 'diretoria',
         status: 'planejado',
         priority: 'media',
@@ -772,7 +812,7 @@
     if (state.theme === 'parchment') {
       document.documentElement.setAttribute('data-theme', 'parchment');
       if (btnIcon) btnIcon.textContent = '🔥';
-      if (btnLabel) btnLabel.textContent = 'Modo Fogo & Bordô';
+      if (btnLabel) btnLabel.textContent = 'Modo Fogo';
     } else {
       document.documentElement.removeAttribute('data-theme');
       if (btnIcon) btnIcon.textContent = '📜';
@@ -1559,6 +1599,7 @@
   function renderGestaoView(viewport, filtered) {
     const yearEvents = getEventsForYear(filtered, state.year);
     const stats = getYearManagementStats(yearEvents);
+    const isAdmin = isCurrentUserAdmin();
     const finEvents = yearEvents.filter(ev =>
       ev.status !== 'cancelado' && ((Number(ev.budgetCost) || 0) > 0 || (Number(ev.budgetRevenue) || 0) > 0)
     );
@@ -1701,16 +1742,16 @@
         </div>
       </div>
 
-      <div class="gestao-sections">
-        <div class="gestao-card">
+      <div class="gestao-sections ${isAdmin ? '' : 'single-col'}">
+        ${isAdmin ? `<div class="gestao-card">
           <div class="gestao-card-header">
-            <h4 class="gestao-card-title">🚨 Alertas &amp; Cobranças</h4>
+            <h4 class="gestao-card-title">🚨 Alertas e Cobranças</h4>
             <span class="panel-badge">${stats.alerts.length}</span>
           </div>
           <div class="gestao-card-body">
             ${alertsHtml}
           </div>
-        </div>
+        </div>` : ''}
 
         <div class="gestao-card">
           <div class="gestao-card-header">
@@ -1850,7 +1891,7 @@
       lines.push(`*PREVISÃO DE CAIXA:* Receita ${formatBRL(stats.totalRevenue)} | Custo ${formatBRL(stats.totalCost)} | Saldo ${formatBRL(stats.balance)}`);
     }
 
-    lines.push('', '_Arcádia Domina!_ 🔥');
+    lines.push('', '_A.A.A. Arcádia • Chapa Olimpo_ 🔥');
     copyTextToClipboard(lines.join('\n'), 'Pauta executiva copiada! Cole no grupo da Diretoria no WhatsApp.');
   }
 
@@ -2772,7 +2813,7 @@
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#F57C00';
     ctx.font = `800 ${isStories ? 38 : 32}px "Barlow Condensed", Impact, sans-serif`;
-    ctx.fillText('ARCÁDIA DOMINA  •  @AAA.ARCADIA', W / 2, footY - 12);
+    ctx.fillText('A.A.A. ARCÁDIA  •  @AAA.ARCADIA', W / 2, footY - 12);
 
     ctx.fillStyle = 'rgba(250, 240, 225, 0.75)';
     ctx.font = `600 ${isStories ? 22 : 19}px "Plus Jakarta Sans", sans-serif`;
@@ -2792,7 +2833,10 @@
       document.body.appendChild(a);
       a.click();
       a.remove();
-      showToast('Arte PNG baixada com sucesso!');
+      const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+      showToast(isIOS
+        ? 'Arte gerada! No iPhone, se abrir em nova aba, segure na imagem para salvar em Fotos.'
+        : 'Arte PNG baixada com sucesso!');
     } catch (err) {
       console.error(err);
       showToast('Erro ao exportar PNG. Tente abrir pelo atalho local.');
@@ -2876,6 +2920,10 @@
     dropdown.querySelectorAll('.dropdown-item').forEach(item => {
       item.addEventListener('click', () => {
         dropdown.classList.remove('open');
+        if (!isCurrentUserAdmin()) {
+          showToast('Acesso permitido apenas para administradores (Presidente / Vice-presidente).');
+          return;
+        }
         const action = item.dataset.action;
         if (action === 'export-ics') {
           exportICS(state.events, `calendario-arcadia-${state.year}.ics`);
@@ -3089,6 +3137,22 @@
     );
   }
 
+  function isCurrentUserAdmin() {
+    if (window.ArcadiaCloud && window.ArcadiaCloud.isConnected()) {
+      const snap = window.ArcadiaCloud.getSnapshotState();
+      return Boolean(snap.member && snap.member.role === 'admin');
+    }
+    return !isCloudGateRequired();
+  }
+
+  function syncAdminControlsVisibility() {
+    const isAdmin = isCurrentUserAdmin();
+    const exportDd = document.getElementById('export-dropdown');
+    if (exportDd) exportDd.hidden = !isAdmin;
+    const uploadBtn = document.getElementById('btn-cloud-upload-local');
+    if (uploadBtn) uploadBtn.hidden = !isAdmin;
+  }
+
   function applyAuthLock(locked) {
     document.body.classList.toggle('auth-locked', locked);
     const closeBtn = document.getElementById('cloud-modal-close');
@@ -3210,6 +3274,7 @@
     }
 
     prevCloudStatus = snap.status;
+    syncAdminControlsVisibility();
     updateSaveStatus();
   }
 
@@ -3487,6 +3552,7 @@
     renderQuickTemplates();
     bindEvents();
     bindCloudEvents();
+    syncAdminControlsVisibility();
     render();
     updateSaveStatus();
 
