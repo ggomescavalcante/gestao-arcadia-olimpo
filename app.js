@@ -1748,9 +1748,12 @@
 
     viewport.innerHTML = `<div class="gestao-wrap">
       <div class="gestao-topbar">
-        <div>
-          <h3 class="gestao-topbar-title">⚖️ Painel de Gestão &bull; Chapa Olimpo (${state.year})</h3>
-          <p class="gestao-topbar-sub">Visão consolidada de entregas, cobranças por diretoria, prioridades e previsão de caixa.</p>
+        <div class="gestao-topbar-brand">
+          <img src="assets/logo-arcadia.jpg" alt="Mascote Minotauro Arcádia" class="gestao-crest-mini">
+          <div>
+            <h3 class="gestao-topbar-title">⚖️ Painel de Gestão &bull; Chapa Olimpo (${state.year})</h3>
+            <p class="gestao-topbar-sub">Visão consolidada de entregas, cobranças por diretoria, prioridades e previsão de caixa.</p>
+          </div>
         </div>
         <button type="button" class="btn btn-primary btn-sm" id="btn-gestao-whatsapp">
           📋 Copiar Pauta p/ WhatsApp
@@ -2636,6 +2639,60 @@
     ctx.restore();
   }
 
+  function drawLaurelWreathCanvas(ctx, cx, cy, radius) {
+    ctx.save();
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(side, 1);
+
+      const leafCount = 9;
+      const startAngle = Math.PI * 0.62;
+      const endAngle = Math.PI * 1.24;
+      const arcR = radius + 34;
+
+      // Stem
+      ctx.beginPath();
+      ctx.strokeStyle = 'rgba(245, 196, 81, 0.9)';
+      ctx.lineWidth = 4;
+      ctx.arc(0, 0, arcR, startAngle, endAngle);
+      ctx.stroke();
+
+      for (let i = 0; i < leafCount; i++) {
+        const t = i / (leafCount - 1);
+        const angle = startAngle + (endAngle - startAngle) * t;
+        const lx = Math.cos(angle) * arcR;
+        const ly = Math.sin(angle) * arcR;
+        const sizeScale = 1 - t * 0.25;
+
+        // Outer golden leaf
+        ctx.save();
+        ctx.translate(lx, ly);
+        ctx.rotate(angle - Math.PI * 0.28);
+        ctx.fillStyle = i % 2 === 0 ? '#F5C451' : '#F59E0B';
+        ctx.beginPath();
+        ctx.ellipse(-10 * sizeScale, -10 * sizeScale, 16 * sizeScale, 6.5 * sizeScale, -0.45, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Inner amber leaf
+        if (i < leafCount - 1) {
+          ctx.save();
+          ctx.translate(lx, ly);
+          ctx.rotate(angle + Math.PI * 0.28);
+          ctx.fillStyle = i % 2 === 0 ? '#F59E0B' : '#F5C451';
+          ctx.beginPath();
+          ctx.ellipse(8 * sizeScale, -8 * sizeScale, 14 * sizeScale, 5.8 * sizeScale, 0.45, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
   function drawRoundedRect(ctx, x, y, w, h, r) {
     ctx.beginPath();
     ctx.moveTo(x + r, y);
@@ -2716,10 +2773,11 @@
     drawGreekBorderCanvas(ctx, W, 0, borderH);
     drawGreekBorderCanvas(ctx, W, H - borderH, borderH);
 
-    // Logo crest
+    // Logo crest flanked by golden Greek laurel wreath
     const logo = await loadLogoImage();
     const logoRadius = isStories ? 120 : 94;
     const logoY = isStories ? 205 : 152;
+    drawLaurelWreathCanvas(ctx, W / 2, logoY, logoRadius);
     ctx.save();
     ctx.beginPath();
     ctx.arc(W / 2, logoY, logoRadius + 9, 0, Math.PI * 2);
