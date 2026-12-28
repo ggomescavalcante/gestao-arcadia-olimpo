@@ -1,12 +1,12 @@
 /* ==========================================================================
    A.A.A. ARCÁDIA — CALENDÁRIO DINÂMICO
-   Identidade Visual: Fogo & Bordô (default) / Pergaminho (light)
+   Identidade Visual: Modo Fogo (default) / Pergaminho (light)
    UPE Campus Arcoverde • Direito | Odontologia • @aaa.arcadia
    ========================================================================== */
 
 :root {
   color-scheme: dark;
-  /* Palette — Modo Fogo & Bordô */
+  /* Palette — Modo Fogo */
   --bg-body: #160705;
   --bg-body-glow-1: rgba(166, 23, 12, 0.30);
   --bg-body-glow-2: rgba(245, 124, 0, 0.10);
@@ -2276,6 +2276,10 @@ h1, h2, h3, h4 {
   align-items: start;
 }
 
+.gestao-sections.single-col {
+  grid-template-columns: 1fr;
+}
+
 .gestao-card {
   background: var(--cell-bg);
   border: 1px solid var(--border);
@@ -2964,6 +2968,57 @@ h1, h2, h3, h4 {
 @media (max-width: 600px) {
   .cloud-add-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Android & iOS Mobile Optimizations (safe-area, touch targets, no iOS zoom) */
+button, a, select, input {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: rgba(245, 124, 0, 0.22);
+}
+
+.calendar-viewport,
+.modal-body,
+.finance-table-wrap,
+.category-chips-bar {
+  -webkit-overflow-scrolling: touch;
+}
+
+.brand-header {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.modal-backdrop {
+  padding-top: max(18px, env(safe-area-inset-top, 18px));
+  padding-bottom: max(18px, env(safe-area-inset-bottom, 18px));
+}
+
+.toast-container {
+  bottom: max(20px, calc(12px + env(safe-area-inset-bottom, 0px)));
+}
+
+@media (max-width: 768px) {
+  input, select, textarea {
+    font-size: 16px !important;
+  }
+
+  .btn, .view-tab {
+    min-height: 40px;
+  }
+
+  .kanban-move-btn {
+    min-width: 34px;
+    min-height: 32px;
+  }
+
+  .category-chips-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .category-chips-bar .cat-chip {
+    flex-shrink: 0;
   }
 }
 
