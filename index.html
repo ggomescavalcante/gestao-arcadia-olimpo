@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calendário de Gestão • A.A.A. Arcádia (Chapa Olimpo)</title>
+  <link rel="icon" type="image/jpeg" href="assets/logo-arcadia.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Brand Header -->
+    <header class="brand-header">
+      <div class="brand-header-inner">
+        <div class="brand-identity">
+          <div class="brand-crest-wrap">
+            <img src="assets/logo-arcadia.jpg" alt="Logo A.A.A. Arcádia" class="brand-crest">
+          </div>
+          <div class="brand-titles">
+            <div class="brand-title-row">
+              <h1 class="brand-title">A.A.A. ARCÁDIA</h1>
+              <span class="brand-pill">CHAPA OLIMPO &bull; VICE-DIRETORIA</span>
+            </div>
+            <p class="brand-subtitle">
+              DIREITO ⚖️ &bull; ODONTOLOGIA 🦷 &bull; UPE CAMPUS ARCOVERDE &bull; <span class="brand-motto">ARCÁDIA DOMINA</span>
+            </p>
+          </div>
+        </div>
+
+        <div class="header-actions no-print">
+          <button type="button" class="btn btn-primary" id="btn-new-event">
+            <span class="btn-icon" aria-hidden="true">+</span>
+            <span>Novo Evento</span>
+          </button>
+
+          <button type="button" class="btn btn-secondary" id="btn-open-ig">
+            <span class="btn-icon" aria-hidden="true">📸</span>
+            <span>Card Instagram</span>
+          </button>
+
+          <button type="button" class="btn btn-secondary" id="btn-copy-whatsapp" title="Copiar pauta executiva da gestão para o grupo do WhatsApp">
+            <span class="btn-icon" aria-hidden="true">📋</span>
+            <span>Pauta WhatsApp</span>
+          </button>
+
+          <button type="button" class="btn btn-cloud" id="btn-cloud-sync" title="Sincronização em tempo real e acesso da Chapa Olimpo">
+            <span class="cloud-dot offline" id="cloud-dot" aria-hidden="true"></span>
+            <span id="cloud-btn-label">Conectar Nuvem</span>
+          </button>
+
+          <div class="dropdown" id="export-dropdown">
+            <button type="button" class="btn btn-ghost" id="btn-export-menu" aria-haspopup="true" aria-expanded="false">
+              <span>Exportar / Backup</span>
+              <span class="chevron" aria-hidden="true">▾</span>
+            </button>
+            <div class="dropdown-menu" role="menu">
+              <button type="button" class="dropdown-item" data-action="export-ics" role="menuitem">
+                📅 Exportar Calendário (.ics)
+              </button>
+              <button type="button" class="dropdown-item" data-action="export-json" role="menuitem">
+                💾 Exportar Backup (.json)
+              </button>
+              <button type="button" class="dropdown-item" data-action="import-json" role="menuitem">
+                📂 Importar Backup (.json)
+              </button>
+              <button type="button" class="dropdown-item" data-action="print-cal" role="menuitem">
+                🖨️ Imprimir / Salvar PDF
+              </button>
+              <div class="dropdown-divider"></div>
+              <button type="button" class="dropdown-item" data-action="load-seed" role="menuitem">
+                🔥 Carregar Sugestões 2027
+              </button>
+              <button type="button" class="dropdown-item dropdown-item-danger" data-action="clear-all" role="menuitem">
+                🗑️ Limpar Tudo
+              </button>
+            </div>
+          </div>
+
+          <button type="button" class="btn btn-theme" id="btn-toggle-theme" title="Alternar entre Modo Fogo &amp; Bordô e Modo Pergaminho">
+            <span id="theme-icon" aria-hidden="true">📜</span>
+            <span id="theme-label">Modo Pergaminho</span>
+          </button>
+        </div>
+      </div>
+      <div class="greek-key-strip" aria-hidden="true"></div>
+    </header>
+
+    <!-- Print-only header -->
+    <div class="print-only print-header">
+      <div class="print-header-left">
+        <img src="assets/logo-arcadia.jpg" alt="Logo A.A.A. Arcádia" class="print-logo">
+        <div>
+          <h2>A.A.A. ARCÁDIA &bull; CALENDÁRIO</h2>
+          <p>Direito &bull; Odontologia &bull; UPE Campus Arcoverde &bull; Gestão Chapa Olimpo &bull; @aaa.arcadia</p>
+        </div>
+      </div>
+      <div class="print-period" id="print-period-label"></div>
+    </div>
+
+    <!-- Control & Filter Bar -->
+    <section class="control-bar no-print" aria-label="Controles e filtros do calendário">
+      <div class="control-row-top">
+        <div class="period-nav">
+          <button type="button" class="icon-btn" id="btn-prev" title="Período anterior" aria-label="Período anterior">‹</button>
+          <div class="period-display">
+            <h2 class="period-title" id="period-title">JANEIRO 2027</h2>
+            <select id="year-select" class="year-select" aria-label="Selecionar ano"></select>
+          </div>
+          <button type="button" class="icon-btn" id="btn-next" title="Próximo período" aria-label="Próximo período">›</button>
+
+          <div class="quick-jumps">
+            <button type="button" class="jump-btn" id="btn-jump-sem1" data-jump="sem1">2027.1</button>
+            <button type="button" class="jump-btn" id="btn-jump-sem2" data-jump="sem2">2027.2</button>
+            <button type="button" class="jump-btn jump-btn-accent" id="btn-jump-start">Início 2027</button>
+          </div>
+        </div>
+
+        <div class="view-switcher" role="tablist" aria-label="Modos de visualização">
+          <button type="button" class="view-tab active" data-view="month" role="tab" aria-selected="true">Mês</button>
+          <button type="button" class="view-tab" data-view="year" role="tab" aria-selected="false">Ano</button>
+          <button type="button" class="view-tab" data-view="agenda" role="tab" aria-selected="false">Agenda</button>
+          <button type="button" class="view-tab" data-view="kanban" role="tab" aria-selected="false">Fluxo</button>
+          <button type="button" class="view-tab" data-view="gestao" role="tab" aria-selected="false">Gestão</button>
+        </div>
+      </div>
+
+      <div class="control-row-filters">
+        <div class="search-box">
+          <span class="search-icon" aria-hidden="true">🔎</span>
+          <input type="search" id="search-input" placeholder="Buscar evento, local, modalidade..." autocomplete="off">
+          <button type="button" class="search-clear" id="btn-clear-search" title="Limpar busca" hidden>&times;</button>
+        </div>
+
+        <div class="filter-selects">
+          <select id="filter-status" class="filter-select" aria-label="Filtrar por status">
+            <option value="">Todos os status</option>
+          </select>
+
+          <select id="filter-directorate" class="filter-select" aria-label="Filtrar por diretoria">
+            <option value="">Todas as diretorias</option>
+          </select>
+
+          <select id="filter-priority" class="filter-select" aria-label="Filtrar por prioridade">
+            <option value="">Todas as prioridades</option>
+            <option value="alta">🔴 Alta (Crítica)</option>
+            <option value="media">🟠 Média</option>
+            <option value="baixa">⚪ Baixa</option>
+          </select>
+
+          <button type="button" class="btn-reset-filters" id="btn-reset-filters" hidden>Limpar filtros</button>
+        </div>
+      </div>
+
+      <div class="category-chips-bar" id="category-chips" role="group" aria-label="Filtrar por categoria"></div>
+    </section>
+
+    <!-- Main Content Grid -->
+    <main class="main-layout">
+      <section class="calendar-workspace" aria-label="Área do calendário">
+        <div id="calendar-viewport" class="calendar-viewport"></div>
+      </section>
+
+      <aside id="summary-panel" class="summary-panel no-print" aria-label="Resumo e atalhos">
+        <!-- Resumo KPIs -->
+        <div class="panel-card">
+          <div class="panel-card-header">
+            <h3 class="panel-title">Resumo do Período</h3>
+            <span class="panel-badge" id="kpi-scope-label">JAN 2027</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi-item">
+              <span class="kpi-value" id="kpi-total">0</span>
+              <span class="kpi-label">Total</span>
+            </div>
+            <div class="kpi-item kpi-confirmado">
+              <span class="kpi-value" id="kpi-confirmados">0</span>
+              <span class="kpi-label">Confirmados</span>
+            </div>
+            <div class="kpi-item kpi-producao">
+              <span class="kpi-value" id="kpi-producao">0</span>
+              <span class="kpi-label">Em Produção</span>
+            </div>
+            <div class="kpi-item kpi-planejado">
+              <span class="kpi-value" id="kpi-planejados">0</span>
+              <span class="kpi-label">Planejados</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Próximo Evento -->
+        <div class="panel-card panel-card-highlight">
+          <div class="panel-card-header">
+            <h3 class="panel-title">Próximo Evento</h3>
+            <span class="panel-spark" aria-hidden="true">🔥</span>
+          </div>
+          <div id="next-event-card" class="next-event-content"></div>
+        </div>
+
+        <!-- Atenção da Gestão (Vice-Diretoria) -->
+        <div class="panel-card mgmt-sidebar-card">
+          <div class="panel-card-header">
+            <h3 class="panel-title">Atenção da Gestão</h3>
+            <span class="panel-spark" aria-hidden="true">⚖️</span>
+          </div>
+          <div id="mgmt-alert-card" class="mgmt-alert-content"></div>
+        </div>
+
+        <!-- Atalhos / Modelos Rápidos -->
+        <div class="panel-card">
+          <div class="panel-card-header">
+            <h3 class="panel-title">Modelos Rápidos Arcádia</h3>
+          </div>
+          <p class="panel-hint">Crie eventos já com categoria, local e checklist prontos:</p>
+          <div class="template-list" id="quick-templates"></div>
+        </div>
+
+        <!-- Legenda e Dicas -->
+        <div class="panel-card panel-card-footer">
+          <div class="save-status">
+            <span class="save-dot" aria-hidden="true"></span>
+            <span id="save-status-text">Salvo automaticamente neste navegador</span>
+          </div>
+          <ul class="tips-list">
+            <li>Arraste eventos no <strong>Mês</strong> para remarcar a data mantendo a duração.</li>
+            <li>No modo <strong>Fluxo</strong>, arraste os cards entre colunas para avançar o status.</li>
+            <li>Clique em qualquer dia vazio para adicionar um novo evento rápido.</li>
+          </ul>
+          <div class="social-foot">
+            <strong>@aaa.arcadia</strong> &bull; @caoaupe &bull; @caabupe
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Event Create / Edit Modal -->
+  <div class="modal-backdrop" id="event-modal" role="dialog" aria-modal="true" aria-labelledby="event-modal-title" hidden>
+    <div class="modal-dialog modal-lg">
+      <div class="greek-key-strip greek-key-sm" aria-hidden="true"></div>
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="event-modal-title">Novo Evento</h2>
+          <p class="modal-subtitle" id="event-modal-subtitle">Planeje o fluxo da A.A.A. Arcádia</p>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="event-modal" aria-label="Fechar">&times;</button>
+      </div>
+
+      <form id="event-form" class="modal-body">
+        <input type="hidden" id="ev-id">
+
+        <!-- Quick Templates inside Modal (only when creating) -->
+        <div class="modal-template-bar" id="modal-template-bar">
+          <span class="modal-template-label">Usar modelo:</span>
+          <div class="modal-template-chips" id="modal-template-chips"></div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group col-span-2">
+            <label for="ev-title">Título do Evento <span class="req">*</span></label>
+            <input type="text" id="ev-title" required maxlength="120" placeholder="Ex.: INTERUPE 2027 — Interperíodos">
+          </div>
+
+          <div class="form-group">
+            <label for="ev-category">Categoria</label>
+            <select id="ev-category"></select>
+          </div>
+
+          <div class="form-group">
+            <label for="ev-status">Status</label>
+            <select id="ev-status"></select>
+          </div>
+
+          <div class="form-group">
+            <label for="ev-start-date">Data de Início <span class="req">*</span></label>
+            <input type="date" id="ev-start-date" required>
+          </div>
+
+          <div class="form-group">
+            <label for="ev-end-date">Data de Término <span class="opt">(opcional)</span></label>
+            <input type="date" id="ev-end-date">
+          </div>
+
+          <div class="form-group">
+            <label for="ev-start-time">Horário Início <span class="opt">(opcional)</span></label>
+            <input type="time" id="ev-start-time">
+          </div>
+
+          <div class="form-group">
+            <label for="ev-end-time">Horário Fim <span class="opt">(opcional)</span></label>
+            <input type="time" id="ev-end-time">
+          </div>
+
+          <div class="form-group">
+            <label for="ev-location">Local</label>
+            <input type="text" id="ev-location" list="location-suggestions" maxlength="120" placeholder="Ex.: Quadra do Barão">
+            <datalist id="location-suggestions">
+              <option value="UPE Campus Arcoverde">
+              <option value="Auditório da UPE">
+              <option value="Quadra do Barão">
+              <option value="Quadra do Carlos Rios">
+              <option value="Arcoplay">
+              <option value="A definir">
+            </datalist>
+          </div>
+
+          <div class="form-group">
+            <label for="ev-directorate">Diretoria / Responsável</label>
+            <select id="ev-directorate"></select>
+          </div>
+
+          <div class="form-group">
+            <label for="ev-owner">Responsável (Nome) <span class="opt">(gestão)</span></label>
+            <input type="text" id="ev-owner" list="owner-suggestions" maxlength="80" placeholder="Ex.: Vice-Diretoria, João (Esportes)">
+            <datalist id="owner-suggestions"></datalist>
+          </div>
+
+          <div class="form-group">
+            <label for="ev-priority">Prioridade</label>
+            <select id="ev-priority">
+              <option value="alta">🔴 Alta (Crítica)</option>
+              <option value="media" selected>🟠 Média</option>
+              <option value="baixa">⚪ Baixa</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="ev-deadline">Prazo Interno / Deadline <span class="opt">(entrega interna)</span></label>
+            <input type="date" id="ev-deadline">
+          </div>
+
+          <div class="form-group">
+            <label for="ev-budget-cost">Custo Previsto (R$) <span class="opt">(opcional)</span></label>
+            <input type="number" id="ev-budget-cost" step="0.01" min="0" placeholder="0,00">
+          </div>
+
+          <div class="form-group">
+            <label for="ev-budget-revenue">Receita Prevista (R$) <span class="opt">(opcional)</span></label>
+            <input type="number" id="ev-budget-revenue" step="0.01" min="0" placeholder="0,00">
+          </div>
+
+          <div class="form-group col-span-2" id="recurrence-group">
+            <label for="ev-recurrence">Repetição / Recorrência</label>
+            <select id="ev-recurrence">
+              <option value="none">Não repetir (evento único)</option>
+              <option value="weekly-4">Semanal (4 ocorrências)</option>
+              <option value="weekly-8">Semanal (8 ocorrências)</option>
+              <option value="weekly-12">Semanal (12 ocorrências)</option>
+              <option value="monthly-6">Mensal (6 ocorrências)</option>
+              <option value="monthly-12">Mensal (12 ocorrências)</option>
+            </select>
+          </div>
+
+          <div class="form-group col-span-2">
+            <label>Modalidades / Tags</label>
+            <div class="tag-chips" id="ev-tags-container"></div>
+          </div>
+
+          <div class="form-group col-span-2">
+            <label for="ev-description">Descrição / Observações <span class="opt">(lotes, ingressos, regras, parceiros)</span></label>
+            <textarea id="ev-description" rows="3" maxlength="1500" placeholder="Ex.: Lote 1 R$ 20, casadinha R$ 35. Patrocínio fechado. +5h aula garantidas."></textarea>
+          </div>
+
+          <div class="form-group col-span-2">
+            <label for="ev-internal-notes">Notas Internas da Gestão <span class="opt">(privado — não vai para o Card do Instagram nem .ics)</span></label>
+            <textarea id="ev-internal-notes" rows="2" maxlength="1200" placeholder="Anotações internas da diretoria, cobranças, fornecedores, caixa..."></textarea>
+          </div>
+
+          <!-- Checklist de Produção -->
+          <div class="form-group col-span-2 checklist-section">
+            <div class="checklist-header">
+              <label for="checklist-new-input">Checklist de Produção</label>
+              <span class="checklist-progress-badge" id="checklist-progress-badge">0/0</span>
+            </div>
+            <div class="checklist-progress-track">
+              <div class="checklist-progress-fill" id="checklist-progress-fill" style="width: 0%;"></div>
+            </div>
+            <div class="checklist-add-row">
+              <input type="text" id="checklist-new-input" maxlength="120" placeholder="Adicionar tarefa (ex.: Fechar patrocinador, arte feed...)">
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-add-checklist">Adicionar</button>
+            </div>
+            <ul class="checklist-items" id="checklist-items"></ul>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <div class="modal-footer-left" id="edit-only-actions" hidden>
+            <button type="button" class="btn btn-danger btn-sm" id="btn-delete-event">Excluir</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-duplicate-event">Duplicar</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-export-single-ics">Baixar .ics</button>
+          </div>
+          <div class="modal-footer-right">
+            <button type="button" class="btn btn-ghost" data-close-modal="event-modal">Cancelar</button>
+            <button type="submit" class="btn btn-primary" id="btn-save-event">Salvar Evento</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Instagram Schedule Card Modal -->
+  <div class="modal-backdrop" id="ig-modal" role="dialog" aria-modal="true" aria-labelledby="ig-modal-title" hidden>
+    <div class="modal-dialog modal-xl">
+      <div class="greek-key-strip greek-key-sm" aria-hidden="true"></div>
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="ig-modal-title">Card de Cronograma para Instagram</h2>
+          <p class="modal-subtitle">Gere uma arte pronta em PNG na identidade da A.A.A. Arcádia</p>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="ig-modal" aria-label="Fechar">&times;</button>
+      </div>
+
+      <div class="modal-body ig-modal-body">
+        <div class="ig-controls">
+          <div class="form-group">
+            <label>Formato</label>
+            <div class="segmented-control" id="ig-format-control">
+              <button type="button" class="seg-btn active" data-format="feed">Feed 4:5 (1080&times;1350)</button>
+              <button type="button" class="seg-btn" data-format="stories">Stories 9:16 (1080&times;1920)</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Escopo dos Eventos</label>
+            <div class="segmented-control" id="ig-scope-control">
+              <button type="button" class="seg-btn active" data-scope="month">Mês Atual</button>
+              <button type="button" class="seg-btn" data-scope="upcoming">Próximos (até 8)</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="ig-headline-input">Título da Faixa</label>
+            <input type="text" id="ig-headline-input" maxlength="48" placeholder="CRONOGRAMA • JANEIRO 2027">
+          </div>
+
+          <label class="checkbox-label">
+            <input type="checkbox" id="ig-only-active">
+            <span>Incluir apenas <strong>Confirmados</strong> e <strong>Em Produção</strong></span>
+          </label>
+
+          <p class="ig-event-count" id="ig-event-count"></p>
+
+          <button type="button" class="btn btn-primary btn-block" id="btn-download-ig">
+            ⬇️ Baixar Arte em PNG
+          </button>
+        </div>
+
+        <div class="ig-preview-wrap">
+          <canvas id="ig-canvas" width="1080" height="1350"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cloud Sync & Auth Modal (Firebase / Chapa Olimpo) -->
+  <div class="modal-backdrop" id="cloud-modal" role="dialog" aria-modal="true" aria-labelledby="cloud-modal-title" hidden>
+    <div class="modal-dialog modal-lg">
+      <div class="greek-key-strip greek-key-sm" aria-hidden="true"></div>
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="cloud-modal-title">Nuvem &amp; Acesso • Chapa Olimpo</h2>
+          <p class="modal-subtitle" id="cloud-modal-subtitle">Edição em tempo real entre diretores via Firebase (Google + E-mail/Senha)</p>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="cloud-modal" aria-label="Fechar">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Section A: Not configured (Setup) -->
+        <div id="cloud-sec-setup" class="cloud-section" hidden>
+          <div class="cloud-info-box">
+            <strong>Modo Local ativo:</strong> seus dados estão salvos apenas neste navegador. Para ligar a <strong>edição em tempo real</strong> entre todos os diretores da Chapa Olimpo:
+            <ol class="cloud-steps">
+              <li>Crie um projeto gratuito no <a href="https://console.firebase.google.com/" target="_blank" rel="noopener">Firebase Console</a> (plano Spark).</li>
+              <li>Ative <strong>Authentication</strong> (Google + E-mail/senha) e <strong>Firestore Database</strong> (cole o arquivo <code>firestore.rules</code> nas Regras).</li>
+              <li>Em <code>board_members</code>, crie um documento com ID = seu e-mail em minúsculas e <code>role: "admin"</code>.</li>
+              <li>Cole abaixo o <code>firebaseConfig</code> gerado em Configurações do Projeto → Web (ou coloque em <code>firebase-config.js</code>).</li>
+            </ol>
+          </div>
+          <div class="form-group" style="margin-top:12px;">
+            <label for="cloud-config-input">Colar <code>firebaseConfig</code> (JSON ou trecho JS do Firebase Console)</label>
+            <textarea id="cloud-config-input" rows="6" placeholder='{
+  "apiKey": "AIzaSy...",
+  "authDomain": "seu-projeto.firebaseapp.com",
+  "projectId": "seu-projeto",
+  "appId": "1:123:web:abc"
+}'></textarea>
+          </div>
+          <p id="cloud-setup-error" class="cloud-error" hidden></p>
+          <div class="cloud-actions-row">
+            <button type="button" class="btn btn-primary" id="btn-cloud-save-config">Conectar com esta configuração</button>
+          </div>
+          <p class="cloud-hint" id="cloud-file-warning" hidden>
+            ⚠️ Atenção: você está abrindo via <code>file://</code>. Para login e tempo real funcionarem, abra pelo GitHub Pages ou <code>http://localhost</code>.
+          </p>
+        </div>
+
+        <!-- Section B: Loading -->
+        <div id="cloud-sec-loading" class="cloud-section" hidden>
+          <div class="cloud-center-box">
+            <div class="cloud-spinner" aria-hidden="true"></div>
+            <p>Conectando ao Firebase da Chapa Olimpo...</p>
+          </div>
+        </div>
+
+        <!-- Section C: Sign In (Google + Email/Password) -->
+        <div id="cloud-sec-auth" class="cloud-section" hidden>
+          <div class="auth-hero">
+            <img src="assets/logo-arcadia.jpg" alt="Logo A.A.A. Arcádia" class="auth-crest">
+            <h3>Acesso Restrito &bull; Chapa Olimpo</h3>
+            <p>Entre com uma conta autorizada da diretoria para editar o calendário em tempo real.</p>
+          </div>
+
+          <button type="button" class="btn-google" id="btn-cloud-google">
+            <span class="google-g" aria-hidden="true">G</span>
+            <span>Entrar com Google</span>
+          </button>
+
+          <div class="auth-divider"><span>ou entre com e-mail e senha</span></div>
+
+          <form id="cloud-login-form" class="auth-form">
+            <div class="form-group">
+              <label for="cloud-email">E-mail da diretoria</label>
+              <input type="email" id="cloud-email" required placeholder="seuemail@gmail.com" autocomplete="username">
+            </div>
+            <div class="form-group">
+              <label for="cloud-password">Senha</label>
+              <input type="password" id="cloud-password" required placeholder="Sua senha" autocomplete="current-password">
+            </div>
+            <p id="cloud-auth-error" class="cloud-error" hidden></p>
+            <p id="cloud-auth-info" class="cloud-success" hidden></p>
+            <div class="auth-form-actions">
+              <button type="submit" class="btn btn-primary btn-block" id="btn-cloud-email-login">Entrar</button>
+              <button type="button" class="btn-link" id="btn-cloud-reset-pw">Esqueci minha senha</button>
+            </div>
+          </form>
+
+          <div class="cloud-footer-note" id="cloud-auth-config-note"></div>
+        </div>
+
+        <!-- Section D: Email Not Verified -->
+        <div id="cloud-sec-unverified" class="cloud-section" hidden>
+          <div class="cloud-center-box">
+            <div style="font-size:2.2rem;">📩</div>
+            <h3>Confirme seu e-mail para liberar o acesso</h3>
+            <p>Enviamos um link de verificação para <strong id="cloud-unverified-email"></strong>. Clique nele e depois aperte em <strong>Já verifiquei — Atualizar</strong>.</p>
+            <p id="cloud-unverified-msg" class="cloud-hint"></p>
+            <div class="cloud-actions-row" style="justify-content:center;">
+              <button type="button" class="btn btn-primary" id="btn-cloud-check-verify">Já verifiquei — Atualizar</button>
+              <button type="button" class="btn btn-secondary" id="btn-cloud-resend-verify">Reenviar e-mail</button>
+              <button type="button" class="btn btn-ghost" data-cloud-signout="1">Sair</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section E: Unauthorized -->
+        <div id="cloud-sec-unauthorized" class="cloud-section" hidden>
+          <div class="cloud-center-box">
+            <div style="font-size:2.2rem;">🔒</div>
+            <h3>Acesso restrito à Diretoria</h3>
+            <p>O e-mail <strong id="cloud-unauth-email"></strong> ainda não está cadastrado na lista <code>board_members</code> da Chapa Olimpo.</p>
+            <p class="cloud-hint">Peça à Vice-Diretoria para adicionar este e-mail no botão da Nuvem (ou diretamente no Firestore em <code>board_members</code>).</p>
+            <div class="cloud-actions-row" style="justify-content:center;">
+              <button type="button" class="btn btn-primary" id="btn-cloud-retry-auth">Tentar novamente</button>
+              <button type="button" class="btn btn-ghost" data-cloud-signout="1">Sair e trocar conta</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section F: Connected Dashboard & Team Management -->
+        <div id="cloud-sec-connected" class="cloud-section" hidden>
+          <div class="cloud-status-banner">
+            <div>
+              <div class="cloud-live-label">
+                <span class="cloud-dot online" aria-hidden="true"></span>
+                <strong>Sincronização em tempo real ativa</strong>
+              </div>
+              <p class="cloud-user-line" id="cloud-connected-user"></p>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" data-cloud-signout="1">Sair da conta</button>
+          </div>
+
+          <div class="cloud-actions-row" style="margin-top:10px;">
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-cloud-upload-local">
+              ⬆️ Enviar eventos locais p/ Nuvem
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-cloud-copy-cfg">
+              📄 Copiar firebase-config.js
+            </button>
+            <button type="button" class="btn btn-danger btn-sm" id="btn-cloud-clear-cfg" hidden>
+              Desconectar config local
+            </button>
+          </div>
+
+          <div class="cloud-team-box">
+            <div class="cloud-team-header">
+              <h4>👥 Equipe Autorizada — Chapa Olimpo</h4>
+              <span class="panel-badge" id="cloud-team-count">0</span>
+            </div>
+            <ul class="cloud-team-list" id="cloud-team-list"></ul>
+
+            <form id="cloud-add-member-form" class="cloud-add-member" hidden>
+              <h5 class="cloud-add-title">+ Adicionar Diretor(a) autorizado</h5>
+              <div class="cloud-add-grid">
+                <input type="email" id="member-email" required placeholder="E-mail (Google ou login)">
+                <input type="text" id="member-name" required maxlength="100" placeholder="Nome / Cargo">
+                <select id="member-directorate"></select>
+                <select id="member-role">
+                  <option value="diretor">Diretor(a)</option>
+                  <option value="admin">Admin (gerenciar equipe)</option>
+                </select>
+              </div>
+              <button type="submit" class="btn btn-primary btn-sm">Autorizar na Chapa Olimpo</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden file input for JSON import -->
+  <input type="file" id="json-import-input" accept=".json,application/json" hidden>
+
+  <!-- Toast notifications -->
+  <div id="toast-container" class="toast-container no-print" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="assets/logo-data.js"></script>
+  <script src="firebase-config.js"></script>
+  <script src="cloud-sync.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
