@@ -350,7 +350,12 @@
     const cleanTime = (v) => (typeof v === 'string' && timeRe.test(v)) ? v : '';
 
     const updatedBy = state.member
-      ? clampStr(state.member.name || state.member.email, 120)
+      ? clampStr(
+          state.member.name
+            ? `${state.member.name} (${state.member.directorate || 'Chapa Olimpo'})`
+            : state.member.email,
+          120
+        )
       : (state.user ? clampStr(state.user.displayName || state.user.email, 120) : '');
 
     return {
@@ -435,9 +440,10 @@
     if (!emailLower || !emailLower.includes('@')) {
       throw new Error('Informe um e-mail válido.');
     }
-    const cleanRole = role === 'admin' ? 'admin' : 'diretor';
+    const cleanDir = String(directorate || 'Presidente').trim().slice(0, 80);
+    // Somente Presidente e Vice-presidente recebem permissão de admin
+    const cleanRole = (cleanDir === 'Presidente' || cleanDir === 'Vice-presidente') ? 'admin' : 'diretor';
     const cleanName = String(name || emailLower.split('@')[0]).trim().slice(0, 100) || emailLower;
-    const cleanDir = String(directorate || 'Presidência').trim().slice(0, 80);
     const { fsMod } = state.sdk;
     const nowIso = new Date().toISOString();
 
