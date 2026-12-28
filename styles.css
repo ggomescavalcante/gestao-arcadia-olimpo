@@ -2967,6 +2967,32 @@ h1, h2, h3, h4 {
   }
 }
 
+/* Full-screen Auth Lock Gate (when Firebase is configured & user not signed in) */
+body.auth-locked {
+  overflow: hidden;
+}
+
+body.auth-locked .app-shell {
+  display: none !important;
+}
+
+body.auth-locked #cloud-modal {
+  display: flex !important;
+  background:
+    radial-gradient(ellipse 75% 45% at 20% 10%, rgba(166, 23, 12, 0.42), transparent 62%),
+    radial-gradient(ellipse 65% 45% at 80% 90%, rgba(245, 124, 0, 0.16), transparent 60%),
+    #140604;
+  backdrop-filter: none;
+}
+
+body.auth-locked #cloud-modal .modal-dialog {
+  max-width: 480px;
+}
+
+body.auth-locked #cloud-modal-close {
+  display: none !important;
+}
+
 /* ==========================================================================
    PRINT ONLY
    ========================================================================== */
