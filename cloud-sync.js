@@ -366,7 +366,7 @@
   }
 
   function sanitizeEventForFirestore(ev) {
-    const allowedCategories = ['campeonato', 'treino', 'festa', 'cultural', 'diretoria', 'marketing'];
+    const allowedCategories = ['campeonato', 'treino', 'festa', 'cultural', 'diretoria', 'marketing', 'geral'];
     const allowedStatuses = ['planejado', 'em_producao', 'confirmado', 'concluido', 'cancelado'];
     const allowedPriorities = ['alta', 'media', 'baixa'];
     const dateRe = /^\d{4}-\d{2}-\d{2}$/;
