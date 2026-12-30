@@ -443,9 +443,19 @@
 
           <div class="form-group">
             <label>Escopo dos Eventos</label>
-            <div class="segmented-control" id="ig-scope-control">
+            <div class="segmented-control segmented-3" id="ig-scope-control">
+              <button type="button" class="seg-btn" data-scope="week">Semanal</button>
               <button type="button" class="seg-btn active" data-scope="month">Mês Atual</button>
               <button type="button" class="seg-btn" data-scope="upcoming">Próximos (até 8)</button>
+            </div>
+          </div>
+
+          <div class="form-group" id="ig-week-picker" hidden>
+            <label>Semana selecionada (Dom – Sáb)</label>
+            <div class="ig-week-nav">
+              <button type="button" class="icon-btn" id="btn-ig-week-prev" title="Semana anterior" aria-label="Semana anterior">‹</button>
+              <span class="ig-week-label" id="ig-week-label"></span>
+              <button type="button" class="icon-btn" id="btn-ig-week-next" title="Próxima semana" aria-label="Próxima semana">›</button>
             </div>
           </div>
 
