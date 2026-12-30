@@ -34,7 +34,7 @@ service cloud.firestore {
     // Fields:
     //   - id: string (optional, 1..120 chars, must equal eventId if present)
     //   - title: string (required, 1..140 chars)
-    //   - category: string (required, enum: ['campeonato', 'treino', 'festa', 'cultural', 'diretoria', 'marketing'])
+    //   - category: string (required, enum: ['campeonato', 'treino', 'festa', 'cultural', 'diretoria', 'marketing', 'geral'])
     //   - status: string (required, enum: ['planejado', 'em_producao', 'confirmado', 'concluido', 'cancelado'])
     //   - priority: string (required, enum: ['alta', 'media', 'baixa'])
     //   - startDate: string (required, YYYY-MM-DD format)
@@ -222,7 +222,7 @@ service cloud.firestore {
       ];
       let requiredKeys = ['title', 'category', 'status', 'priority', 'startDate'];
       let allowedCategories = [
-        'campeonato', 'treino', 'festa', 'cultural', 'diretoria', 'marketing'
+        'campeonato', 'treino', 'festa', 'cultural', 'diretoria', 'marketing', 'geral'
       ];
       let allowedStatuses = [
         'planejado', 'em_producao', 'confirmado', 'concluido', 'cancelado'
