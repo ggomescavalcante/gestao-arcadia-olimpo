@@ -21,7 +21,8 @@
     festa:      { id: 'festa',      label: 'Festas e Calouradas', shortLabel: 'Festa', color: '#E91E63', icon: '🎉' },
     cultural:   { id: 'cultural',   label: 'Cultural e Extensão', shortLabel: 'Cultural', color: '#AB47BC', icon: '🎬' },
     diretoria:  { id: 'diretoria',  label: 'Diretoria e Reuniões', shortLabel: 'Diretoria', color: '#FF9800', icon: '⚖️' },
-    marketing:  { id: 'marketing',  label: 'Lojinha e Mídia', shortLabel: 'Mídia', color: '#26C6DA', icon: '🛍️' }
+    marketing:  { id: 'marketing',  label: 'Mídia', shortLabel: 'Mídia', color: '#26C6DA', icon: '🛍️' },
+    geral:      { id: 'geral',      label: 'Geral', shortLabel: 'Geral', color: '#4CAF50', icon: '🌎' }
   };
 
   const STATUSES = {
@@ -230,7 +231,7 @@
       label: 'Geral',
       icon: '🌎',
       title: 'Atividade Geral — A.A.A. Arcádia',
-      category: 'diretoria',
+      category: 'geral',
       status: 'planejado',
       startTime: '',
       endTime: '',
@@ -704,7 +705,8 @@
     lastDeleted: null,
     ig: {
       format: 'feed',   // 'feed' | 'stories'
-      scope: 'month',   // 'month' | 'upcoming'
+      scope: 'month',   // 'week' | 'month' | 'upcoming'
+      weekRefDate: '',
       onlyActive: false,
       customHeadline: ''
     }
@@ -2786,9 +2788,61 @@
     return t + '…';
   }
 
+  function getWeekBounds(refYmd) {
+    const safeRef = refYmd || todayYMD();
+    const dt = parseLocalDate(safeRef);
+    const start = addDays(safeRef, -dt.getDay()); // Domingo
+    const end = addDays(start, 6);                // Sábado
+    return { start, end };
+  }
+
+  function getDefaultIgWeekRef() {
+    const today = todayYMD();
+    const tDt = parseLocalDate(today);
+    if (tDt.getFullYear() === state.year && tDt.getMonth() === state.month) {
+      return today;
+    }
+    const monthEvs = getEventsForMonth(state.events, state.year, state.month);
+    if (monthEvs.length > 0) return monthEvs[0].startDate;
+    return formatYMD(new Date(state.year, state.month, 1));
+  }
+
+  function getIgDefaultHeadline() {
+    if (state.ig.scope === 'week') {
+      const { start, end } = getWeekBounds(state.ig.weekRefDate || getDefaultIgWeekRef());
+      return `CRONOGRAMA SEMANAL • ${formatDateShortBR(start)} A ${formatDateShortBR(end)}`;
+    }
+    if (state.ig.scope === 'month') {
+      return `CRONOGRAMA • ${MONTHS_PT[state.month].toUpperCase()} ${state.year}`;
+    }
+    return 'PRÓXIMOS EVENTOS • ARCÁDIA';
+  }
+
+  function updateIgControlsUI() {
+    const weekPicker = document.getElementById('ig-week-picker');
+    const weekLabel = document.getElementById('ig-week-label');
+    const headlineInput = document.getElementById('ig-headline-input');
+    const isWeek = state.ig.scope === 'week';
+
+    if (isWeek && !state.ig.weekRefDate) {
+      state.ig.weekRefDate = getDefaultIgWeekRef();
+    }
+    if (weekPicker) weekPicker.hidden = !isWeek;
+    if (weekLabel && isWeek) {
+      const { start, end } = getWeekBounds(state.ig.weekRefDate);
+      weekLabel.textContent = `${formatDateShortBR(start)} a ${formatDateShortBR(end)}/${end.slice(0, 4)}`;
+    }
+    if (headlineInput) {
+      headlineInput.placeholder = getIgDefaultHeadline();
+    }
+  }
+
   function getIgEvents() {
     let list;
-    if (state.ig.scope === 'month') {
+    if (state.ig.scope === 'week') {
+      const { start, end } = getWeekBounds(state.ig.weekRefDate || getDefaultIgWeekRef());
+      list = sortEvents(state.events.filter(ev => eventOverlapsRange(ev, start, end)));
+    } else if (state.ig.scope === 'month') {
       list = getEventsForMonth(state.events, state.year, state.month);
     } else {
       const today = todayYMD();
@@ -2934,9 +2988,7 @@
     const bannerY = brandY + (isStories ? 76 : 58);
     const bannerW = 860;
     const bannerH = isStories ? 88 : 74;
-    const defaultHeadline = state.ig.scope === 'month'
-      ? `CRONOGRAMA • ${MONTHS_PT[state.month].toUpperCase()} ${state.year}`
-      : 'PRÓXIMOS EVENTOS • ARCÁDIA';
+    const defaultHeadline = getIgDefaultHeadline();
     const headline = (state.ig.customHeadline.trim() || defaultHeadline).toUpperCase();
 
     ctx.save();
@@ -3085,7 +3137,12 @@
       const a = document.createElement('a');
       const slugMonth = MONTHS_PT[state.month].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
       const suffix = state.ig.format === 'stories' ? 'stories' : 'feed';
-      a.download = `cronograma-arcadia-${slugMonth}-${state.year}-${suffix}.png`;
+      if (state.ig.scope === 'week') {
+        const { start } = getWeekBounds(state.ig.weekRefDate || getDefaultIgWeekRef());
+        a.download = `cronograma-arcadia-semanal-${start}-${suffix}.png`;
+      } else {
+        a.download = `cronograma-arcadia-${slugMonth}-${state.year}-${suffix}.png`;
+      }
       a.href = dataUrl;
       document.body.appendChild(a);
       a.click();
@@ -3114,10 +3171,9 @@
     document.getElementById('btn-open-ig').addEventListener('click', () => {
       const headlineInput = document.getElementById('ig-headline-input');
       state.ig.customHeadline = '';
+      state.ig.weekRefDate = getDefaultIgWeekRef();
       headlineInput.value = '';
-      headlineInput.placeholder = state.ig.scope === 'month'
-        ? `CRONOGRAMA • ${MONTHS_PT[state.month].toUpperCase()} ${state.year}`
-        : 'PRÓXIMOS EVENTOS • ARCÁDIA';
+      updateIgControlsUI();
       document.getElementById('ig-modal').hidden = false;
       renderInstagramCard();
     });
@@ -3136,13 +3192,31 @@
         document.querySelectorAll('#ig-scope-control .seg-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         state.ig.scope = btn.dataset.scope;
-        const headlineInput = document.getElementById('ig-headline-input');
-        headlineInput.placeholder = state.ig.scope === 'month'
-          ? `CRONOGRAMA • ${MONTHS_PT[state.month].toUpperCase()} ${state.year}`
-          : 'PRÓXIMOS EVENTOS • ARCÁDIA';
+        if (state.ig.scope === 'week' && !state.ig.weekRefDate) {
+          state.ig.weekRefDate = getDefaultIgWeekRef();
+        }
+        updateIgControlsUI();
         renderInstagramCard();
       });
     });
+
+    const igWeekPrev = document.getElementById('btn-ig-week-prev');
+    if (igWeekPrev) {
+      igWeekPrev.addEventListener('click', () => {
+        state.ig.weekRefDate = addDays(state.ig.weekRefDate || getDefaultIgWeekRef(), -7);
+        updateIgControlsUI();
+        renderInstagramCard();
+      });
+    }
+
+    const igWeekNext = document.getElementById('btn-ig-week-next');
+    if (igWeekNext) {
+      igWeekNext.addEventListener('click', () => {
+        state.ig.weekRefDate = addDays(state.ig.weekRefDate || getDefaultIgWeekRef(), 7);
+        updateIgControlsUI();
+        renderInstagramCard();
+      });
+    }
 
     document.getElementById('ig-headline-input').addEventListener('input', (e) => {
       state.ig.customHeadline = e.target.value;
