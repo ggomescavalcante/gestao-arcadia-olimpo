@@ -39,6 +39,7 @@
   --cat-cultural: #ab47bc;
   --cat-diretoria: #ff9800;
   --cat-marketing: #26c6da;
+  --cat-geral: #4caf50;
 
   /* Status accents */
   --st-planejado: #a89382;
@@ -2057,6 +2058,29 @@ h1, h2, h3, h4 {
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   padding: 3px;
+}
+
+.segmented-control.segmented-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.ig-week-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--cell-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 4px 6px;
+}
+
+.ig-week-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--gold);
+  text-align: center;
+  flex: 1;
 }
 
 .seg-btn {
